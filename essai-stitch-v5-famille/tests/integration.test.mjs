@@ -11,13 +11,16 @@ const bridge = source('../family-v2.js');
 const modules = source('../family-modules.js');
 const sql = source('../../sql-proposals/dobby-v2-modules.sql');
 
-test('preview V5 source matches original except isolated storage and approved E05/E07.3/E07.4/FAM/PREP/T09/Role/Contracts/Maison/Settings/Archives/Contacts native extensions', () => {
+test('preview V5 source matches original except isolated storage and approved native extensions through family release', () => {
   const original=source('../../essai-stitch-v5/index.html').replaceAll('\r\n','\n');
   const nativeFile='essai-stitch-v5-famille/index.html';
   const catalogue=JSON.parse(source('../../essai-stitch-v7/tests/fixtures/catalogue-lot3-source-extensions.json'));
   const health=JSON.parse(source('../../essai-stitch-v7/tests/fixtures/health-integration-source-extensions.json'));
   const child=JSON.parse(source('../../essai-stitch-v7/tests/fixtures/child-access-source-extensions.json'));
-  const beforeChild=beforeReviewedAmendment(nativeFile,source('../index.html').replaceAll('\r\n','\n'),child.files[nativeFile],'Accès enfant');
+  const finalization=JSON.parse(source('../../essai-stitch-v7/tests/fixtures/finalisation-familiale-source-extensions.json'));
+  assert.ok(finalization.files[nativeFile],'Final household release records the exact V5 source amendment');
+  const beforeFinalization=beforeReviewedAmendment(nativeFile,source('../index.html').replaceAll('\r\n','\n'),finalization.files[nativeFile],'Finalisation familiale');
+  const beforeChild=beforeReviewedAmendment(nativeFile,beforeFinalization,child.files[nativeFile],'Accès enfant');
   const beforeHealth=beforeReviewedAmendment(nativeFile,beforeChild,health.files[nativeFile],'Santé');
   const composedNative=beforeReviewedAmendment(nativeFile,beforeHealth,catalogue.files[nativeFile],'Catalogue lot 3');
   const contactComposition=JSON.parse(source('./fixtures/settings-archives-contacts-native-composition.json'));
