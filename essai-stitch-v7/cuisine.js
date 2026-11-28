@@ -375,7 +375,16 @@ window.DobbyCuisine = (() => {
       matching.mount(main,data,{E,readOnly});
     }else if(!window.DobbyCuisineP01?.render(view,data,{E,ui,pristine,bind,text,button,input,empty,notice,open,render,recipeVisual})&&!window.DobbyCuisineE074?.render(view,data,{E,ui,pristine,bind,text,button,input,empty,notice,open,render,recipeVisual,readRecipeDraft})&&!window.DobbyCuisineE07?.render(view,data,{E,ui,pristine,bind,text,button,input,empty,notice,open,render,renderShared,recipeVisual}))
     ({taverne:renderTaverne,pick:renderPick,recipes:renderRecipes,recipe:renderRecipe,cook:renderCook,tm5:renderTM5,'recipe-add':renderAdd,'recipe-add-1':renderAdd,'recipe-entry':renderRecipeEntry,'recipe-ai':data=>window.DobbyRecipeImport?.render(data,{E,ui,bind,text,button,input,empty,notice,open,render}),batch:renderBatch,shop:renderShop,'shop-1':renderShop,'shop-final':renderFinal,'shop-history':renderHistory})[view](data);
-    if(view==='recipe'){const recipe=data.recipes.find(r=>r.id===ui.recipe),host=document.querySelector('main');window.DobbyRecipeOffline?.mountRecipe(host,recipe);if(!access.restricted&&!recipe?.offlineCopy)window.DobbyArchivesUI?.recipe(recipe,host);}if(['taverne','recipes'].includes(view))ingredientEntry(view);mountTaverneTabs(view);gateSharedControls();shell();app.showVerification(false);window.DobbyChrome?.mount();window.DobbyCuisineE074?.mountTimers();
+    if(view==='recipe'){
+      const recipe=data.recipes.find(r=>r.id===ui.recipe),host=document.querySelector('main');
+      window.DobbyRecipeOffline?.mountRecipe(host,recipe);
+      if(window.DobbyRecipeOffline?.canCook(recipe?.id)){
+        const control=document.createElement('button');control.type='button';control.className='cu-button';control.textContent='Cuisiner hors ligne';
+        bind(control,'cook',{id:recipe.id,method:ui.method,portions:ui.servings});host.append(control);
+      }
+      if(!access.restricted&&!recipe?.offlineCopy)window.DobbyArchivesUI?.recipe(recipe,host);
+    }
+    if(['taverne','recipes'].includes(view))ingredientEntry(view);mountTaverneTabs(view);gateSharedControls();shell();app.showVerification(false);window.DobbyChrome?.mount();window.DobbyCuisineE074?.mountTimers();
     for(const control of $$('main button,#cu-supplement button'))if(!control.dataset.cuAction && control.type!=='submit' && !control.closest('.cu-matching,[data-offline-control]')) {control.disabled=true;control.title='Commande décorative de la maquette, sans action métier disponible.';}
     document.querySelector('main').style.visibility='visible';
     document.documentElement.classList.remove('dv7-loading');
@@ -445,7 +454,10 @@ window.DobbyCuisine = (() => {
     if(interactions===0&&refreshRecipesPending){refreshRecipesPending=false;queueMicrotask(refreshSharedRecipes);}
   }
   async function refresh() {if(!ready||interactions)return;interactions++;try{const access=childAccess();if((!access.restricted||access.active)&&ui.view.startsWith('shop')&&E.read().state.page!=='shop')E.page('shop');await render();}finally{releaseInteraction();}}
-  const sharedMutation=action=>/^(pick|new-recipe|manual-recipe|favorite|plan-recipe|save-meal|cooked|move-meal|cancel-meal|save-recipe|save-tm|batch-commit|edit-recipe)$|^e07p01-(cook|cook-component|dessert|dessert-reuse|dessert-allocate|advance|advance-start|portions|move|prepared|cancel|confirm-move)$|^p01-save$|^e074-(plan|plan-confirm|plan-slot|plan-shift|remove|remove-confirm|restore|add-tm-step|cook-next)$|^e073-import-(commit|confirm)$/.test(action);
+  const sharedMutation=action=>{
+    if(action==='e074-cook-next'&&E.offlineCookingActive())return false;
+    return /^(pick|new-recipe|manual-recipe|favorite|plan-recipe|save-meal|cooked|move-meal|cancel-meal|save-recipe|save-tm|batch-commit|edit-recipe)$|^e07p01-(cook|cook-component|dessert|dessert-reuse|dessert-allocate|advance|advance-start|portions|move|prepared|cancel|confirm-move)$|^p01-save$|^e074-(plan|plan-confirm|plan-slot|plan-shift|remove|remove-confirm|restore|add-tm-step|cook-next)$|^e073-import-(commit|confirm)$/.test(action);
+  };
   const readOnly=()=>window.DobbyFamilyStitch?.sharedReadOnly?.()===true;
   function gateSharedControls(){
     if(childAccess().restricted){

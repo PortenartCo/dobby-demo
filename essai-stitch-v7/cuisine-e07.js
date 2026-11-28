@@ -37,8 +37,9 @@ function taverne(data){
   const buttons=document.createElement('div');buttons.className='e073-meal-actions';const attrs=`data-date="${date}" data-slot="${slot}" data-component="${component}"`;
   if(!record){buttons.innerHTML=c.button('pick','+ Choisir un repas',attrs+' class="v7-meal-primary"');buttons.firstElementChild.classList.add('v7-meal-primary');}
   else{
-   if(!detail&&component==='main'&&recipe)buttons.innerHTML=c.button('e07p01-cook','Commencer à cuisiner',attrs);
-   if(!detail&&component==='dessert'&&!active(planned[rowKey(date,slot)])&&recipe&&!ready)buttons.innerHTML=c.button('e07p01-cook-component','Commencer à cuisiner',attrs);
+   if(recipe&&!ready&&window.DobbyRecipeOffline?.canCook(recipe.id))buttons.innerHTML=c.button('cook','Cuisiner hors ligne',attrs+` data-id="${esc(recipe.id)}"`);
+   else if(!detail&&component==='main'&&recipe)buttons.innerHTML=c.button('e07p01-cook','Commencer à cuisiner',attrs);
+   else if(!detail&&component==='dessert'&&!active(planned[rowKey(date,slot)])&&recipe&&!ready)buttons.innerHTML=c.button('e07p01-cook-component','Commencer à cuisiner',attrs);
    if(buttons.firstElementChild)buttons.firstElementChild.classList.add('v7-meal-primary');
    if(recipe)buttons.insertAdjacentHTML('beforeend',c.button('recipe','Voir la recette',attrs+` data-id="${esc(recipe.id)}" data-portions="${E.portions(record.adult??record.people??1,record.children??0,record.childFactor??.65)}"`));
    const tools=document.createElement('div');tools.className='v7-meal-operations';tools.dataset.e07p01MealTools=slot;

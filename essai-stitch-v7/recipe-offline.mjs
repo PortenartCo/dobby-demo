@@ -172,6 +172,7 @@ export function installRecipeOffline(E, { redraw = () => {} } = {}) {
     const who = identity();
     return navigator.onLine === false && Boolean(who.ticket && who.ticket === activeTicket);
   }
+  function canCook(id) { return activeProjection() && records.has(id); }
   function guard(who) {
     if (!who.ticket || who.ticket !== identity().ticket) throw Error('Le compte ou le foyer a changé.');
   }
@@ -554,5 +555,5 @@ export function installRecipeOffline(E, { redraw = () => {} } = {}) {
     window.addEventListener('pagehide', event => { if (!event.persisted) { channel.close(); libraryChannel?.close(); } });
   }
   attach();
-  return Object.freeze({ start, restore, schedule, image, mountSettings, mountRecipe, canOpen, activeProjection });
+  return Object.freeze({ start, restore, schedule, image, mountSettings, mountRecipe, canOpen, activeProjection, canCook });
 }
