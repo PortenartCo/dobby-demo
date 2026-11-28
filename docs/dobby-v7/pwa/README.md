@@ -26,6 +26,12 @@ Une nouvelle version prépare entièrement son cache avant activation. L’écra
 
 Les historiques Santé restent soumis à la procédure de reprise avant la mise en service. Tant que l’ancien partage reste ouvert, le moteur natif peut conserver une valeur historique déjà reçue du serveur dans ses instantanés IndexedDB. Le cache d’installation ne reçoit aucun de ces instantanés. [Plan de reprise Santé](reprise-sante.md)
 
+## Déploiement derrière Cloudflare Access
+
+Le relais racine et les quatre écrans natifs V7 chargent le manifeste avec `crossorigin="use-credentials"` pour joindre le cookie Access à la requête de même origine.
+
+Dans la copie destinée à Cloudflare Access, utiliser `credentials: 'same-origin'` pour les requêtes de précache de `pwa-sw.js`. Après la génération de l’empreinte du shell, donner à `VERSION` un suffixe propre à la livraison, par exemple `-cf-access-<revision>`. La démo publique utilise `credentials: 'omit'` et l’empreinte générée par `scripts/build-dobby-v7-pwa.cjs`.
+
 ## Recette locale
 
 ```sh

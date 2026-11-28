@@ -24,7 +24,7 @@ test('the four native roots and public relay link the manifest and Apple icon', 
   for (const file of ['index.html', 'traverse.html', 'missions.html', 'famille.html', '../index.html']) {
     const html = read(file);
     const prefix = file.startsWith('../') ? './essai-stitch-v7/' : './';
-    assert.ok(html.includes(`rel="manifest" href="${prefix}manifest.webmanifest"`), file);
+    assert.ok(html.includes(`rel="manifest" href="${prefix}manifest.webmanifest" crossorigin="use-credentials"`), file);
     assert.ok(html.includes(`rel="apple-touch-icon" sizes="180x180" href="${prefix}assets/pwa/apple-touch-icon.png"`), file);
     if (!file.startsWith('../')) {
       assert.ok(html.includes('src="./pwa-install.js"'), file);
