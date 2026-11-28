@@ -23,11 +23,14 @@ const childAccess = require('./fixtures/child-access-source-extensions.json');
 const pwa = require('./fixtures/pwa-source-extensions.json');
 const sons = require('./fixtures/sons-source-extensions.json');
 const operations = require('./fixtures/mise-en-service-source-extensions.json');
+const finalization = require('./fixtures/finalisation-familiale-source-extensions.json');
 const {beforeReviewedAmendment}=require('./helpers/reviewed-source.cjs');
 const beforeRunesLot1=(file,source)=>beforeReviewedAmendment(file,source,runesLot1.files[file],'Runes lot 1');
 const beforeRunesLot2=(file,source)=>beforeReviewedAmendment(file,source,runesLot2.files[file],'Runes lot 2');
 const beforeCatalogueLot3=(file,source)=>beforeReviewedAmendment(file,source,catalogueLot3.files[file],'Catalogue lot 3');
-const readWorkingSource=file=>fs.readFileSync(path.join(repo,file),'utf8').replace(/\r\n/g,'\n');
+const readWorkingFile=file=>fs.readFileSync(path.join(repo,file),'utf8').replace(/\r\n/g,'\n');
+const beforeFinalization=(file,source)=>beforeReviewedAmendment(file,source,finalization.files[file],'Finalisation familiale');
+const readWorkingSource=file=>beforeFinalization(file,readWorkingFile(file));
 const beforeIngredientsLot4=(file,source)=>beforeReviewedAmendment(file,source,ingredientsLot4.files[file],'Ingrédients lot 4');
 const beforeHealth=(file,source)=>beforeReviewedAmendment(file,source,healthIntegration.files[file],'Santé');
 const beforeOnboarding=(file,source)=>beforeReviewedAmendment(file,source,familyOnboarding.files[file],'Onboarding familial');
@@ -41,6 +44,17 @@ const rawOnboardingSource=file=>beforeChildAccess(file,beforePwa(file,readPwaSou
 const rawContextSource=file=>beforeIngredientsLot4(file,beforeHealth(file,beforeOnboarding(file,rawOnboardingSource(file))));
 const rawReviewedSource=file=>beforeCatalogueLot3(file,rawContextSource(file));
 function reviewedSource(file){return beforeRunesLot1(file,beforeRunesLot2(file,rawReviewedSource(file)));}
+test('Family release amendments reverse to the exact reviewed #55 source',()=>{
+  assert.equal(finalization.baseCommit,'877720472b3d93f7d57a428f707506524b82957f');
+  const files=Object.entries(finalization.files);
+  assert.ok(files.length,'Final household release amendments must be recorded');
+  for(const [file,extension] of files){
+    const current=readWorkingFile(file);
+    assert.ok(extension.reason);
+    assert.equal(digest(beforeFinalization(file,current)),extension.beforeSha256);
+    assert.throws(()=>beforeFinalization(file,current+'/* changed */'),/complete Finalisation familiale source changed/);
+  }
+});
 test('Operational amendments reverse to the exact proven candidate',()=>{
   assert.equal(operations.baseCommit,'0f51fb76ffe95f54c5e2b5e4493b2fc149ad39f6');
   for(const [file,extension] of Object.entries(operations.files)){
