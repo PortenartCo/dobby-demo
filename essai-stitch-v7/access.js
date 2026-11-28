@@ -7,7 +7,7 @@ window.DobbyAccess = (() => {
   const model = import('./access-flow.mjs');
   const pendingKey = 'v7-incoming-invitation', recoveryKey='v7-access-recovery';
   let context, initialized, operation, unsubscribe, invitationToken = '', invitationType='generic', invitation = null;
-  let callbackError = '', recovery = false, lastUser = null, loggingOut = false, invitationSwitch = null;
+  let callbackError = '', contextRefreshError = '', recovery = false, lastUser = null, loggingOut = false, invitationSwitch = null;
   const api = () => E.win().DobbyFamilyUI;
   const account = () => api().access;
   const state = () => account().state();
@@ -82,7 +82,9 @@ window.DobbyAccess = (() => {
   async function rememberInvitation(value) {
     const {invitationReference}=await model,reference=invitationReference(value);
     invitationToken=reference.token;invitationType=reference.type;invitation=null;
-    await api().putMeta(pendingKey,{token:invitationToken,...(invitationType==='child-account'?{type:invitationType}:{}),userId:state().userId||null});
+    const pending={token:invitationToken,...(invitationType==='child-account'?{type:invitationType}:{}),userId:state().userId||null};
+    await api().updateMeta(pendingKey,saved=>
+      saved?.token===pending.token&&saved.type===pending.type&&saved.userId===pending.userId?saved:pending);
   }
   async function clearInvitation(expected={token:invitationToken,type:invitationType,userId:state().userId||null},expectedActor=null) {
     let matched=false;
@@ -117,14 +119,44 @@ window.DobbyAccess = (() => {
   async function resumeHousehold() {
     const pending={token:invitationToken,type:invitationType,userId:state().userId||null};
     if(!pending.userId)throw Error('Connexion requise.');
+    status('Vérification de votre accès au foyer…');
+    const saved=await api().meta(pendingKey);
+    const savedHousehold=saved?.token===pending.token&&saved.userId===pending.userId?saved.householdId:null;
+    const expectedHousehold=savedHousehold||(invitation?.status==='valid'?invitation.household.id:null);
     const fresh=await account().refresh();
     if(fresh.userId!==pending.userId||state().userId!==pending.userId)throw Error('Le compte a changé. Reconnectez-vous avant de continuer.');
-    if(fresh.phase!=='active'||!fresh.authenticated||!fresh.verified||!fresh.householdId||!fresh.memberId)throw Error('Le rattachement au foyer n’a pas été confirmé.');
-    const owner=actorToken(fresh),{destination}=await model;
+    if(fresh.phase!=='active'||!fresh.authenticated||!fresh.verified||!fresh.householdId||!fresh.memberId){
+      status('Votre accès au foyer n’a pas été confirmé. Si le lien est toujours valide, réessayez de rejoindre ce foyer.',true);
+      return;
+    }
+    if(expectedHousehold&&fresh.householdId!==expectedHousehold){
+      status('Le compte connecté est rattaché à un autre foyer. Vérifiez le compte utilisé avec cette invitation.',true);
+      return;
+    }
+    const {destination}=await model;
+    await completeInvitation(pending,fresh,destination(fresh,{invitationPending:false}));
+  }
+  async function checkTraverse(url) {
+    const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),4500);
+    try {
+      const response=await fetch(url,{credentials:'same-origin',cache:'no-store',redirect:'error',signal:controller.signal});
+      return response.ok&&response.headers.get('content-type')?.includes('text/html')&&
+        /\bdata-dv7-screen=["']traverse["']/.test(await response.text());
+    }catch{return false;}
+    finally{clearTimeout(timeout);}
+  }
+  async function completeInvitation(pending,joined,destination='traverse') {
+    const owner=actorToken(joined);
+    assertActor(owner);
+    status('Accès au foyer confirmé. Ouverture de DOBBY…');
+    // An already confirmed membership can open the Family screen using the
+    // running native engine if the standalone entry cannot be reached.
+    if(destination==='traverse'&&pending.type==='generic'&&!await checkTraverse(new URL('./traverse.html',location.href)))destination='salon';
     assertActor(owner);
     if(invitationToken!==pending.token||!await clearInvitation(pending,owner))throw Error('L’invitation a changé. Vérifiez le lien actuel avant de continuer.');
     assertActor(owner);
-    await go(destination(state(),{invitationPending:false}));
+    const opened=await go(destination);
+    if(destination==='salon'&&opened!==true)throw Error('Le foyer confirmé ne peut pas être affiché actuellement.');
   }
   function invitationInput(value) {
     const text=String(value||'').trim();
@@ -143,7 +175,7 @@ window.DobbyAccess = (() => {
       } else if(incoming?.callbackURL){
         try {const {canonicalAuthCallback}=await model;const result=await account().confirmFromURL(canonicalAuthCallback(incoming.callbackURL,location.href));recovery=!!(result.recovery||incoming.recovery);}
         catch {callbackError='Ce lien de confirmation ne peut plus être utilisé ici. Connectez-vous ou demandez un nouveau lien.';try {await account().refresh();}catch {}}
-      } else {try {await account().refresh();}catch {callbackError='La connexion au foyer n’a pas pu être vérifiée. Réessayez.';}}
+      } else {try {await account().refresh();}catch {contextRefreshError='La connexion au foyer n’a pas pu être vérifiée. Réessayez.';}}
       // Restore only after Auth/context refresh: the initial facade may still be blank.
       const saved=await api().meta(pendingKey),owner=state().userId;
       if(saved?.token&&(!saved.userId||saved.userId===owner)){invitationToken=saved.token;invitationType=saved.type==='child-account'?'child-account':'generic';}
@@ -285,17 +317,26 @@ window.DobbyAccess = (() => {
     token.value=invitationToken?(invitationType==='child-account'?'child:':'')+invitationToken:'';token.spellcheck=false;
     const result=el('section','','access-invitation');result.dataset.accessInvitation='';result.setAttribute('aria-live','polite');
     const startHousehold=button('Créer un nouveau foyer',async()=>{await clearInvitation();if(state().authenticated)await next();else await go('access-auth',{mode:'signup'});},true);
+    function offerResume(verify=false){
+      if(!state().userId||result.querySelector('[data-resume-invitation]'))return;
+      const active=state().phase==='active'&&state().verified;
+      const control=button(!verify&&active?'Accéder à mon foyer':'Vérifier mon accès au foyer',resumeHousehold);
+      control.dataset.resumeInvitation='';result.append(control);
+    }
     function show() {
       if(invitationType==='child-account')startHousehold.remove();
       else if(!startHousehold.isConnected)copy.append(startHousehold);
       result.replaceChildren();
       delete result.dataset.invitationState;
-      if(!invitation){result.append(el('p','Vérifiez votre invitation avant de rejoindre le foyer.'));return;}
+      if(!invitation){
+        result.append(el('p',invitationToken?'L’invitation n’a pas pu être relue. Vous pouvez vérifier si votre accès est déjà confirmé.':'Vérifiez votre invitation avant de rejoindre le foyer.'));
+        if(invitationToken&&invitationType==='generic')offerResume();
+        return;
+      }
       result.dataset.invitationState=invitation.status;
       if(invitation.status!=='valid'){
         result.append(el('p',invitation.status==='expired'?'Cette invitation a expiré. Demandez un nouveau lien à la personne qui vous invite.':invitation.status==='unavailable'?'Le rattachement à ce profil enfant n’est pas encore disponible. La validation du service familial reste nécessaire.':'Cette invitation n’est pas valide ou n’est plus disponible.'));
-        const current=state();
-        if(current.userId)result.append(button(current.phase==='active'&&current.verified?'Accéder à mon foyer':'Vérifier mon accès au foyer',resumeHousehold));
+        offerResume();
         return;
       }
       const child=invitationType==='child-account',shown=invitation,shownToken=invitationToken,shownType=invitationType;
@@ -307,16 +348,36 @@ window.DobbyAccess = (() => {
       if(child&&current.userId&&!(['profile','household'].includes(current.phase)||current.verified&&current.profile?.memberCategory==='child'&&current.memberId===shown.targetMemberId&&current.householdId===shown.household.id)){
         result.append(el('p','Cette invitation s’utilise avec le compte personnel de l’enfant.'),button('Se déconnecter pour changer de compte',()=>switchChildAccount({token:shownToken,userId:current.userId,actor:owner})));
       }
-      else if(current.authenticated&&(current.phase!=='profile'||child))result.append(button('Rejoindre ce foyer',async()=>{
-        assertActor(owner);
-        if(invitationToken!==shownToken||invitationType!==shownType)throw Error('L’invitation a changé. Vérifiez le lien actuel avant de continuer.');
-        await account()[child?'acceptChildInvitation':'acceptInvitation'](shownToken);
-        const joined=state(),joinedOwner=actorToken(joined);
-        if(!joined.verified||joined.userId!==current.userId||child&&(joined.memberId!==shown.targetMemberId||joined.householdId!==shown.household.id))throw Error('Rattachement non confirmé.');
-        await clearInvitation({token:shownToken,type:shownType,userId:joined.userId},joinedOwner);
-        assertActor(joinedOwner);
-        await go('traverse');
-      }));
+      else if(!child&&current.phase==='active'&&current.verified&&current.householdId===shown.household.id)offerResume();
+      else if(current.authenticated&&(current.phase!=='profile'||child)){
+        const accept=button('Rejoindre ce foyer',async()=>{
+          assertActor(owner);
+          if(invitationToken!==shownToken||invitationType!==shownType)throw Error('L’invitation a changé. Vérifiez le lien actuel avant de continuer.');
+          if(!child&&current.phase==='active'&&current.householdId!==shown.household.id)throw Object.assign(Error('Compte déjà rattaché à un autre foyer.'),{status:403});
+          status('Rattachement à votre foyer en cours…');
+          if(!child){
+            const saved=await api().updateMeta(pendingKey,pending=>{
+              if(actorToken()!==owner||pending?.token!==shownToken||(pending.type||'generic')!=='generic'||pending.userId!==current.userId)return pending;
+              return {...pending,householdId:shown.household.id};
+            });
+            assertActor(owner);
+            if(saved?.token!==shownToken||saved.householdId!==shown.household.id||saved.userId!==current.userId)throw Error('L’invitation a changé. Vérifiez le lien actuel avant de continuer.');
+          }
+          try {
+            await account()[child?'acceptChildInvitation':'acceptInvitation'](shownToken);
+            const joined=state();
+            if(joined.phase!=='active'||!joined.authenticated||!joined.verified||!joined.memberId||joined.userId!==current.userId||
+              joined.householdId!==shown.household.id||child&&joined.memberId!==shown.targetMemberId)throw Error('Rattachement non confirmé.');
+            await completeInvitation({token:shownToken,type:shownType,userId:joined.userId},joined);
+          }catch(error){
+            if(child||state().userId!==current.userId||error?.code==='DOBBY_AUTH_SESSION_CHANGED')throw error;
+            accept.remove();
+            offerResume(true);
+            status('Le rattachement peut avoir été enregistré. Vérifiez votre accès au foyer avant de recommencer.',true);
+          }
+        });
+        result.append(accept);
+      }
       else if(current.authenticated)result.append(button('Créer mon profil',()=>go('access-profile')));
       else {
         result.append(button('Créer mon compte pour rejoindre',()=>go('access-auth',{mode:'signup'})));
@@ -361,14 +422,17 @@ window.DobbyAccess = (() => {
       setTimeout(async()=>{if(context!==value||context.ui.view!=='access')return;if(recovery){passwordRecovery();return;}
         const offline=await offlineGrimoireAvailable().catch(()=>false);
         if(context!==value||context.ui.view!=='access')return;
-        if(offline&&!current.reason&&!invitationToken&&!callbackError)void go('access-unavailable');
+        if(offline&&!current.reason&&!invitationToken&&!callbackError&&!contextRefreshError)void go('access-unavailable');
         else if(callbackError)void go('access-auth',{mode:'login'});
+        else if(invitationToken&&invitationType==='generic'&&current.userId&&current.phase==='unavailable')void go('access-join');
+        else if(contextRefreshError)void go('access-auth',{mode:'login'});
         else if(initial)void go(initial);
         else void next().catch(error=>status(publicError(error),true));},0);return;
     }
     if(recovery){passwordRecovery();return;}
     const renderer={'access-welcome':welcome,'access-auth':authentication,'access-profile':profile,'access-create':createHousehold,'access-join':invitationView,'access-confirmation':confirmation,'access-unavailable':unavailable}[context.ui.view];
-    renderer?.();if(callbackError){status(callbackError,true);callbackError='';}
+    renderer?.();
+    if(callbackError||contextRefreshError){status(callbackError||contextRefreshError,true);callbackError='';contextRefreshError='';}
   }
   function leave() {delete document.body.dataset.accessActive;context=null;}
   function refresh() {if(context?.ui.view==='access-auth'&&!state().configured)status('La connexion est momentanément indisponible. Réessayez plus tard.',true);}
