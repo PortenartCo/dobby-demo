@@ -141,7 +141,7 @@ for(const record of manifest.files){const file=path.join(out,record.path);let by
   }
   bytes = Buffer.from(source);
  }
- if (launch && ['essai-stitch-v7/chrome.js', 'essai-stitch-v7/cuisine-e074.js'].includes(record.path)) {
+ if (launch && ['essai-stitch-v7/chrome.js', 'essai-stitch-v7/cuisine-e074.js', 'essai-stitch-v7/cuisine-shopping.js'].includes(record.path)) {
   bytes = Buffer.from(transform.nativeResource(record.path, bytes.toString(), Boolean(discovery)));
  }
  if(launch&&record.path==='essai-stitch-v7/access-config.js'){

@@ -314,6 +314,12 @@
     chooser.addEventListener('close', paint);
     scenarioPanel.addEventListener('close', paint);
     toggle.addEventListener('click', paint);
+    window.addEventListener('dobby:discovery-import-committed', () => {
+      if (progress?.mode === 'guided' && currentStep?.key === 'parent-import' && progress.memory.importedItems) {
+        progress.memory.importCommitted = true;
+        save();
+      }
+    });
     window.addEventListener('resize', paint);
     window.addEventListener('dobby:demo-change', paint);
     window.addEventListener('pagehide', () => clearInterval(interval), { once: true });

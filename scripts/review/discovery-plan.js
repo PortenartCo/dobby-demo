@@ -82,6 +82,20 @@
       .filter(([, row]) => row?._e072ImportRef).map(([slot, row]) => [slot, row._e072ImportRef]));
   }
 
+  function importedItems(ctx) {
+    if (!ctx.native?.grocery?.read()?.items) return null;
+    return Object.fromEntries(shoppingItems(ctx).filter(item => item.id && item.import_source_id).map(item =>
+      [item.id, JSON.stringify([item.import_source_id, item.title, item.quantity, item.unit])]));
+  }
+
+  function completedImport(ctx, memory) {
+    if (ctx.doc.querySelector('dialog[open]')) return false;
+    const refs = Object.entries(menuImportRefs(ctx.state) || {});
+    if (memory.importRefs && refs.some(([slot, ref]) => memory.importRefs[slot] !== ref)) return true;
+    return Boolean(memory.importCommitted && memory.importedItems && Object.entries(importedItems(ctx) || {}).some(
+      ([id, current]) => memory.importedItems[id] !== current));
+  }
+
   const parent = [
     realRoute('parent-missions', 0, 'Les tâches de la maisonnée vous attendent dans Missions.', nav(1), 'missions.html', ctx => ctx.screen === 'missions'),
     { ...realRoute('parent-new-mission', 0, 'Ouvrez Nouvelle mission. Dobby vous laisse inventer une tâche.', '#btn-nouvelle-mission', family('mission-edit'),
@@ -108,9 +122,11 @@
     realRoute('parent-shop', 2, 'La liste de courses de la maisonnée est accessible depuis le bas de l’écran.', nav(3), kitchen('shop'), ctx => ctx.cuisine === 'shop'),
     { ...realRoute('parent-import', 2, 'Ajoutez les ingrédients des menus. Vérifiez les quantités, puis confirmez l’ajout.',
       ctx => ctx.doc.querySelector('dialog[open]') ? target('e072-confirm', 'cu') : target('e072-preview', 'cu'), kitchen('shop'),
-      (ctx, memory) => Boolean(memory.importRefs) && !ctx.doc.querySelector('dialog[open]') &&
-        Object.entries(menuImportRefs(ctx.state) || {}).some(([slot, ref]) => memory.importRefs[slot] !== ref)),
-      enter(ctx, memory) { memory.importRefs ||= menuImportRefs(ctx.state); } },
+      completedImport),
+      enter(ctx, memory) {
+        memory.importRefs ||= menuImportRefs(ctx.state);
+        memory.importedItems ||= importedItems(ctx);
+      } },
     { ...realRoute('parent-check', 2, 'Cochez un produit acheté. Vous pourrez le réactiver plus tard.',
       `${target('e072-check', 'cu')}[aria-pressed="false"]`, kitchen('shop'),
       (ctx, memory) => Boolean(memory.unchecked) && shoppingItems(ctx).some(item => item.checked && memory.unchecked.includes(item.id))),

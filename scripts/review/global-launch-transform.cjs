@@ -209,6 +209,11 @@ function nativeResource(path, source, discovery = false) {
   if (path === 'essai-stitch-v7/cuisine-e074.js') {
     return replace(source, 'function leaveEditor(){const ui=c.ui;', 'function leaveEditor(){if(!c)return;const ui=c.ui;');
   }
+  if (discovery && path === 'essai-stitch-v7/cuisine-shopping.js') {
+    const importCommit = 'await model.confirmImport(E,{...shopDialog.proposal,rows:shopDialog.proposal.rows.filter(x=>checked.has(x.token))});';
+    return replace(source, importCommit,
+      `const added=${importCommit}if(added>0)window.dispatchEvent(new Event('dobby:discovery-import-committed'));`);
+  }
   return source;
 }
 module.exports = { config, demo, review, nativeResource };

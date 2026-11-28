@@ -45,6 +45,7 @@ test('le build découverte réutilise la fixture launch, protège son origine et
   assert.match(index, /discovery-entry\.js/);
   assert.doesNotMatch(index, /http-equiv="refresh"/);
   assert.match(read('essai-stitch-v7/chrome.js'), /#dobby-discovery-chooser,\[data-discovery-guide\]/);
+  assert.match(read('essai-stitch-v7/cuisine-shopping.js'), /added>0\)window\.dispatchEvent\(new Event\('dobby:discovery-import-committed'\)\)/);
   for (const file of ['famille.html', 'missions.html', 'traverse.html', 'index.html']) {
     const html = read(`essai-stitch-v7/${file}`);
     assert.ok(html.indexOf('discovery-config.js') < html.indexOf('review-runtime.js'));
