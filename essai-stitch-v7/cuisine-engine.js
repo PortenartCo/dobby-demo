@@ -223,6 +223,7 @@ window.DobbyCuisineEngine = (() => {
   const restoreRecipe=(id,options={})=>retirement(id,options,false);
   function planRecipe(values) {
     const {id,date,slot,adult,children}=values;const plannedKey=componentKey(values);
+    if(read().customIds.includes(id))win().DobbyArchiveSources?.assertMutable('recipes',id);
     if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!['midi','soir'].includes(slot))throw Error('Date ou créneau invalide.');
     const d=new Date(date+'T12:00:00');if(Number.isNaN(d.getTime())||[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')!==date)throw Error('Date invalide.');
     if(![adult,children].every(n=>Number.isInteger(n)&&n>=0)||adult+children<1||adult+children>20)throw Error('Choisissez entre 1 et 20 convives entiers.');

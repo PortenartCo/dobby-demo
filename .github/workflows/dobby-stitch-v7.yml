@@ -180,6 +180,8 @@ jobs:
             exit 1
           fi
           CHROMIUM_PATH="$BROWSER" node essai-stitch-v7/tests/ci.cjs
+          CHROMIUM_PATH="$BROWSER" DOBBY_TEST_ORIGIN=http://127.0.0.1:8765 node essai-stitch-v7/tests/real-use-missions-meals.cjs missions
+          CHROMIUM_PATH="$BROWSER" DOBBY_TEST_ORIGIN=http://127.0.0.1:8765 node essai-stitch-v7/tests/real-use-missions-meals.cjs menus
       - name: Famille integration native contracts, isolated preview and reset
         if: github.ref_name == 'feat/dobby-v7-famille-integration-20261112' || github.head_ref == 'feat/dobby-v7-famille-integration-20261112'
         env:

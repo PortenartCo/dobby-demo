@@ -3,7 +3,7 @@
 importScripts('./essai-stitch-v7/pwa-shell.js');
 
 // Maintained by scripts/build-dobby-v7-pwa.cjs.
-const VERSION = 'c4a08f9003b65a71208b9db1';
+const VERSION = '0424e82e4c854cb573be3a7b';
 const ROOT = new URL(self.registration.scope);
 const CACHE_PREFIX = `dobby-v7-static:${encodeURIComponent(ROOT.href)}:`;
 const CACHE = `${CACHE_PREFIX}${VERSION}`;
