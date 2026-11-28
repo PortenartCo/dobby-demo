@@ -1,0 +1,528 @@
+{
+  "baseCommit": "877720472b3d93f7d57a428f707506524b82957f",
+  "files": {
+    "essai-stitch-v5-famille/family-member-policy.js": {
+      "reason": "Changement de source dans le périmètre de finalisation avant recette familiale.",
+      "beforeSha256": "088ee243c487eadb5da735bf0d15504095dcfb7191ed5a4b7e416059219977fd",
+      "afterSha256": "86984c36e336c254c884759a74b0801aa037544cae2aa7cb53ec19811dff8119",
+      "patches": [
+        {
+          "line": 53,
+          "before": " // This is an eligibility interface only: the existing Cuisine portion inputs\n // remain canonical. No automatic head count or age transition is performed.\n const mealEligibility=member=>category(member)==='child'?'child':category(member)==='parent'?'adult':['baby','pet'].includes(category(member))?'excluded':'unknown';\n",
+          "after": " function mealEligibility(member){\n  const type=category(member);\n  if(type==='child')return 'child';\n  if(type==='parent'||member?.memberCategory==='adult')return 'adult';\n  return ['baby','pet'].includes(type)?'excluded':'unknown';\n }\n"
+        }
+      ]
+    },
+    "essai-stitch-v5-famille/index.html": {
+      "reason": "Changement de source dans le périmètre de finalisation avant recette familiale.",
+      "beforeSha256": "0b53278969300fbbcdcda104eb71281b66c5f79bf79a1431e88225e75c105b90",
+      "afterSha256": "cd85fa45cbc0be085bdd26676d6f72eb2cc35d91c50f1157f3916161d672f063",
+      "patches": [
+        {
+          "line": 1073,
+          "before": "",
+          "after": "let offlineRecipeProjection=[];\n"
+        },
+        {
+          "line": 1099,
+          "before": "function save(){st.customRecipes=custom;if(deviceState)return;try{localStorage.setItem(key,JSON.stringify(st))}catch(e){alert('Stockage local saturé : certaines données ne peuvent pas être enregistrées.');throw e}}function go(p){st.page=p;st.detail=null;st.cook=false;save();render()}function allRecipes(){const overrides=new Map();for(const r of custom)if(!overrides.has(r.id))overrides.set(r.id,r);const recipes=new Map(BASE.map(r=>[r.id,overrides.get(r.id)||r]));for(const [id,r]of overrides)if(!recipes.has(id))recipes.set(id,r);return [...recipes.values()]}function getR(id){return allRecipes().find(x=>x.id===id)}function recipeTM5(id){return st.tmAdaptations?.[id]||getR(id)?.catalogueTM5||null}function fmt(n){return Number(n.toFixed(2)).toLocaleString('fr-BE')}function portionCount(m){return m.adult!==undefined?Number(m.adult)+Number(m.children||0)*Number(m.childFactor??0.65):Number(m.people||4)}function amount(n,people,base){return n===null||n===undefined||!Number.isFinite(Number(base))||Number(base)<=0||!Number.isFinite(Number(people))?'':fmt(n*people/base)}function countLabel(m){return m.adult!==undefined?`${m.adult} adulte(s) · ${m.children} enfant(s)`:m.people+' personnes'}function mealKey(day,slot){return day+'-'+slot}function meal(day,slot){return st.planned[mealKey(day,slot)]}function summary(){let by={};pendingMeals().map(([key,m])=>m).forEach(m=>{let r=m._dessertRecipeSnapshot||getR(m.id);if(!r)return;r.ingredients.forEach(([name,q,u])=>{let k=name+'|'+u,unknown=q===null||q===undefined||!Number.isFinite(Number(r.servings))||Number(r.servings)<=0;if(!by[k])by[k]={name,unit:u,qty:unknown?null:0};if(unknown)by[k].qty=null;else if(by[k].qty!==null)by[k].qty+=Number(q)*portionCount(m)/r.servings})});return Object.values(by).sort((a,b)=>a.name.localeCompare(b.name,'fr'))}function v2ActiveTasks(){return (st.autoTasks||[]).filter(t=>t.state==='open'&&t.due<=todayISO()).sort((a,b)=>a.due.localeCompare(b.due))}\n",
+          "after": "function save(){st.customRecipes=custom;if(deviceState)return;try{localStorage.setItem(key,JSON.stringify(st))}catch(e){alert('Stockage local saturé : certaines données ne peuvent pas être enregistrées.');throw e}}function go(p){st.page=p;st.detail=null;st.cook=false;save();render()}function allRecipes(){const overrides=new Map();for(const r of custom)if(!overrides.has(r.id))overrides.set(r.id,r);const recipes=new Map(BASE.map(r=>[r.id,overrides.get(r.id)||r]));for(const [id,r]of overrides)if(!recipes.has(id))recipes.set(id,r);if(offlineRecipeProjection.length&&window.parent.DobbyRecipeOffline?.activeProjection())for(const r of offlineRecipeProjection)if(!recipes.has(r.id))recipes.set(r.id,{...r,offlineCopy:true,fav:st.baseRecipeFavorites?.[r.id]??r.fav});return [...recipes.values()]}function getR(id){return allRecipes().find(x=>x.id===id)}function recipeTM5(id){return st.tmAdaptations?.[id]||getR(id)?.catalogueTM5||null}function fmt(n){return Number(n.toFixed(2)).toLocaleString('fr-BE')}function portionCount(m){return m.adult!==undefined?Number(m.adult)+Number(m.children||0)*Number(m.childFactor??0.65):Number(m.people||4)}function amount(n,people,base){return n===null||n===undefined||!Number.isFinite(Number(base))||Number(base)<=0||!Number.isFinite(Number(people))?'':fmt(n*people/base)}function countLabel(m){return m.adult!==undefined?`${m.adult} adulte(s) · ${m.children} enfant(s)`:m.people+' personnes'}function mealKey(day,slot){return day+'-'+slot}function meal(day,slot){return st.planned[mealKey(day,slot)]}function summary(){let by={};pendingMeals().map(([key,m])=>m).forEach(m=>{let r=m._dessertRecipeSnapshot||getR(m.id);if(!r)return;r.ingredients.forEach(([name,q,u])=>{let k=name+'|'+u,unknown=q===null||q===undefined||!Number.isFinite(Number(r.servings))||Number(r.servings)<=0;if(!by[k])by[k]={name,unit:u,qty:unknown?null:0};if(unknown)by[k].qty=null;else if(by[k].qty!==null)by[k].qty+=Number(q)*portionCount(m)/r.servings})});return Object.values(by).sort((a,b)=>a.name.localeCompare(b.name,'fr'))}function v2ActiveTasks(){return (st.autoTasks||[]).filter(t=>t.state==='open'&&t.due<=todayISO()).sort((a,b)=>a.due.localeCompare(b.due))}\n"
+        },
+        {
+          "line": 1166,
+          "before": "function dialog(msg){alert(msg)}document.addEventListener('click',async e=>{let t=e.target.closest('button');if(!t)return;if(t.id==='menubtn'){document.getElementById('menu').classList.toggle('hidden');return}if(t.dataset.go){document.getElementById('menu').classList.add('hidden');go(t.dataset.go);return}let a=t.dataset.action;if(!a)return;switch(a){case 'openimport':go('import');break;case 'openbatch':batchCandidate=null;go('batch');break;case 'batchExample':downloadJson('dobby_recettes_exemple.json',{format:'dobby-recipes',version:1,recipes:[{name:'Soupe de légumes (exemple)',device:'classic',category:'Végétarien',servings:4,minutes:35,source:'Exemple de démonstration, sans document original',reviewed:false,ingredients:[{name:'Carottes',quantity:3,unit:'pièce'},{name:'Eau',quantity:750,unit:'ml'}],steps:['Lavez et découpez les carottes.','Placez les ingrédients dans une casserole et faites cuire jusqu’à ce que les carottes soient tendres.']}]});break;case 'batchCommit':commitBatch();break;case 'reviewimport':reviewImport();break;case 'tonight':st.day=todayISO();go('plan');break;case 'photo':if(typeof smartShow==='function')smartShow();else dialog('Le module d’import est indisponible. Vérifie que smart-import.js est dans le même dossier.');break;case 'voice':go('chat');break;case 'prev':st.day=addDays(st.day,-1);render();break;case 'next':st.day=addDays(st.day,1);render();break;case 'edit':st.slot=t.dataset.slot;st.people=meal(st.day,st.slot)?.people||4;st.adult=meal(st.day,st.slot)?.adult??st.people;st.children=meal(st.day,st.slot)?.children??0;st.page='pick';render();break;case 'mode':st.choice=t.dataset.value;render();break;case 'suggest':{let config=pickPortions();if(!config)break;st.note=document.getElementById('note').value;st.selection=st.note.toLowerCase().includes('pâte')?'pasta':'chicken';if(confirm('Proposition de démonstration : '+getR(st.selection).name+'. Utiliser pour '+niceDate(st.day)+' '+st.slot+' ?')){st.planned[mealKey(st.day,st.slot)]={id:st.selection,...config,status:'prévu'};go('plan')}else render();break}case 'select':{let config=pickPortions();if(!config)break;planSelectedMeal(t.dataset.id,config);break}case 'detail':st.detail=t.dataset.id;st.cook=false;st.tmEditor=false;st.tmView=false;render();break;case 'back':st.detail=null;st.cook=false;st.tmEditor=false;st.tmView=false;render();break;case 'fav':{const recipe=getR(t.dataset.id);recipe.fav=!recipe.fav;if(BASE.some(x=>x.id===recipe.id)){st.baseRecipeFavorites||={};st.baseRecipeFavorites[recipe.id]=recipe.fav;}render();break;}case 'thermomix':{st.tmEditor=true;st.tmView=false;st.cook=false;render();break}case 'canceltm':{st.tmEditor=false;st.tmView=false;render();break}case 'savetm':{let r=getR(st.detail);if(!r||r.thermomix)break;let n=Number(t.dataset.steps);let verified=document.getElementById('tmVerified')?.checked;if(!verified){dialog('Confirmez d’abord la vérification des instructions et réglages TM5.');break}let steps=[];for(let i=0;i<n;i++){let text=document.getElementById('tmText'+i)?.value.trim(),tool=document.getElementById('tmTool'+i)?.value.trim(),time=document.getElementById('tmTime'+i)?.value.trim(),temp=document.getElementById('tmTemp'+i)?.value.trim(),speed=document.getElementById('tmSpeed'+i)?.value.trim(),reverse=!!document.getElementById('tmReverse'+i)?.checked;if(!text||!tool){dialog('Chaque étape doit contenir une instruction et une méthode ou un accessoire. Étape '+(i+1));return}steps.push({text,tool,time,temp,speed,reverse})}let m=Object.values(st.planned).find(x=>x.id===r.id);st.tmAdaptations ||= {};st.tmAdaptations[r.id]={...st.tmAdaptations[r.id],steps,portions:m?portionCount(m):st.people,verified:true,status:'Vérifiée',verifiedAt:new Date().toISOString()};st.tmEditor=false;st.tmView=true;render();break}case 'cook':st.cook=true;st.cookStep=0;render();break;case 'stepback':st.cookStep--;render();break;case 'stepnext':{let r=getR(st.detail);if(st.cookStep===r.steps.length-1){st.cook=false}else st.cookStep++;render();break}case 'status':{let m=meal(st.day,t.dataset.slot);let v=prompt('Statut : prévu, reporté, préparé ou annulé',m.status);if(['prévu','reporté','préparé','annulé'].includes(v)){m.status=v;render()}break}case 'move':{st.moveSlot=t.dataset.slot;st.moveOrigin=st.day;st.moveDate=addDays(st.day,1);render();break}\n",
+          "after": "function dialog(msg){alert(msg)}document.addEventListener('click',async e=>{let t=e.target.closest('button');if(!t)return;if(t.id==='menubtn'){document.getElementById('menu').classList.toggle('hidden');return}if(t.dataset.go){document.getElementById('menu').classList.add('hidden');go(t.dataset.go);return}let a=t.dataset.action;if(!a)return;switch(a){case 'openimport':go('import');break;case 'openbatch':batchCandidate=null;go('batch');break;case 'batchExample':downloadJson('dobby_recettes_exemple.json',{format:'dobby-recipes',version:1,recipes:[{name:'Soupe de légumes (exemple)',device:'classic',category:'Végétarien',servings:4,minutes:35,source:'Exemple de démonstration, sans document original',reviewed:false,ingredients:[{name:'Carottes',quantity:3,unit:'pièce'},{name:'Eau',quantity:750,unit:'ml'}],steps:['Lavez et découpez les carottes.','Placez les ingrédients dans une casserole et faites cuire jusqu’à ce que les carottes soient tendres.']}]});break;case 'batchCommit':commitBatch();break;case 'reviewimport':reviewImport();break;case 'tonight':st.day=todayISO();go('plan');break;case 'photo':if(typeof smartShow==='function')smartShow();else dialog('Le module d’import est indisponible. Vérifie que smart-import.js est dans le même dossier.');break;case 'voice':go('chat');break;case 'prev':st.day=addDays(st.day,-1);render();break;case 'next':st.day=addDays(st.day,1);render();break;case 'edit':st.slot=t.dataset.slot;st.people=meal(st.day,st.slot)?.people||4;st.adult=meal(st.day,st.slot)?.adult??st.people;st.children=meal(st.day,st.slot)?.children??0;st.page='pick';render();break;case 'mode':st.choice=t.dataset.value;render();break;case 'suggest':{let config=pickPortions();if(!config)break;st.note=document.getElementById('note').value;st.selection=st.note.toLowerCase().includes('pâte')?'pasta':'chicken';if(confirm('Proposition de démonstration : '+getR(st.selection).name+'. Utiliser pour '+niceDate(st.day)+' '+st.slot+' ?')){st.planned[mealKey(st.day,st.slot)]={id:st.selection,...config,status:'prévu'};go('plan')}else render();break}case 'select':{let config=pickPortions();if(!config)break;planSelectedMeal(t.dataset.id,config);break}case 'detail':st.detail=t.dataset.id;st.cook=false;st.tmEditor=false;st.tmView=false;render();break;case 'back':st.detail=null;st.cook=false;st.tmEditor=false;st.tmView=false;render();break;case 'fav':{const recipe=getR(t.dataset.id);recipe.fav=!recipe.fav;if(BASE.some(x=>x.id===recipe.id)||recipe.offlineCopy&&recipe.catalogue){st.baseRecipeFavorites||={};st.baseRecipeFavorites[recipe.id]=recipe.fav;}render();break;}case 'thermomix':{st.tmEditor=true;st.tmView=false;st.cook=false;render();break}case 'canceltm':{st.tmEditor=false;st.tmView=false;render();break}case 'savetm':{let r=getR(st.detail);if(!r||r.thermomix)break;let n=Number(t.dataset.steps);let verified=document.getElementById('tmVerified')?.checked;if(!verified){dialog('Confirmez d’abord la vérification des instructions et réglages TM5.');break}let steps=[];for(let i=0;i<n;i++){let text=document.getElementById('tmText'+i)?.value.trim(),tool=document.getElementById('tmTool'+i)?.value.trim(),time=document.getElementById('tmTime'+i)?.value.trim(),temp=document.getElementById('tmTemp'+i)?.value.trim(),speed=document.getElementById('tmSpeed'+i)?.value.trim(),reverse=!!document.getElementById('tmReverse'+i)?.checked;if(!text||!tool){dialog('Chaque étape doit contenir une instruction et une méthode ou un accessoire. Étape '+(i+1));return}steps.push({text,tool,time,temp,speed,reverse})}let m=Object.values(st.planned).find(x=>x.id===r.id);st.tmAdaptations ||= {};st.tmAdaptations[r.id]={...st.tmAdaptations[r.id],steps,portions:m?portionCount(m):st.people,verified:true,status:'Vérifiée',verifiedAt:new Date().toISOString()};st.tmEditor=false;st.tmView=true;render();break}case 'cook':st.cook=true;st.cookStep=0;render();break;case 'stepback':st.cookStep--;render();break;case 'stepnext':{let r=getR(st.detail);if(st.cookStep===r.steps.length-1){st.cook=false}else st.cookStep++;render();break}case 'status':{let m=meal(st.day,t.dataset.slot);let v=prompt('Statut : prévu, reporté, préparé ou annulé',m.status);if(['prévu','reporté','préparé','annulé'].includes(v)){m.status=v;render()}break}case 'move':{st.moveSlot=t.dataset.slot;st.moveOrigin=st.day;st.moveDate=addDays(st.day,1);render();break}\n"
+        }
+      ]
+    },
+    "essai-stitch-v7/access.css": {
+      "reason": "Changement de source dans le périmètre de finalisation avant recette familiale.",
+      "beforeSha256": "7b6a09cb1a3f7fb53ecd3e5237abc23b84dacd41f5dab9e1cc436c63ac025202",
+      "afterSha256": "47260e643d8d4a841f6edd19b2fb90a14d8af9d635fca11377a3a50a8ef43643",
+      "patches": [
+        {
+          "line": 22,
+          "before": "",
+          "after": ".access-welcome-actions { display:grid; gap:10px; margin-block:14px; }\n.access-welcome-actions a { text-decoration:none; }\n.access-welcome-actions .access-button { margin:0; }\n.access-account-actions { display:grid; gap:10px; }\n@media (min-width:480px) { .access-account-actions { grid-template-columns:repeat(2,minmax(0,1fr)); } }\n"
+        }
+      ]
+    },
+    "essai-stitch-v7/access.js": {
+      "reason": "Changement de source dans le périmètre de finalisation avant recette familiale.",
+      "beforeSha256": "fdfd17b43dbc27e78ffe0517481e76257ef9b1276db80dbcac0f1adb17ab4570",
+      "afterSha256": "6ce4f5fa8f89958933374ec27af6287020241be97896d66384cb560d1489890a",
+      "patches": [
+        {
+          "line": 199,
+          "before": "    const copy=shell('Bienvenue dans DOBBY','Une maisonnée organisée, un peu de magie au quotidien.');\n",
+          "after": "    const copy=shell('Bienvenue dans DOBBY','Dobby vous ouvre les portes du Logis.');\n"
+        },
+        {
+          "line": 201,
+          "before": "    copy.append(el('p','Missions, repas, courses, événements, contrats et assurances : retrouvez les informations de votre foyer dans un même grimoire.','access-description'),button('Continuer',()=>go('access-auth',{mode:'login'})));\n",
+          "after": "    const actions=el('div','','access-welcome-actions');\n    const discovery=window.DobbyPWA?.discoveryLink('welcome','access-button');\n    if(discovery)actions.append(discovery);\n    const accountActions=el('div','','access-account-actions');\n    accountActions.append(\n      button('Créer mon compte',()=>go('access-auth',{mode:'signup'}),Boolean(discovery)),\n      button('Se connecter',()=>go('access-auth',{mode:'login'}),true),\n    );\n    actions.append(accountActions);\n    const install=window.DobbyPWA?.installControl('Installer DOBBY sur mon téléphone','access-button access-secondary');\n    if(install)actions.append(install);\n    copy.append(actions);\n"
+        },
+        {
+          "line": 338,
+          "before": "",
+          "after": "  async function offlineGrimoireAvailable() {\n    return navigator.onLine === false && (await (await window.DobbyRecipeOfflineReady)?.canOpen()) === true;\n  }\n"
+        },
+        {
+          "line": 349,
+          "before": "",
+          "after": "    void offlineGrimoireAvailable().then(available=>{\n      if(available&&copy.isConnected)copy.prepend(button('Ouvrir le Grimoire hors ligne',async()=>{\n        if(await offlineGrimoireAvailable())location.href='./index.html#recipes';\n      }));\n    }).catch(()=>{});\n"
+        },
+        {
+          "line": 360,
+          "before": "      setTimeout(()=>{if(context!==value||context.ui.view!=='access')return;if(recovery)passwordRecovery();else if(callbackError)void go('access-auth',{mode:'login'});else if(initial)void go(initial);else void next().catch(error=>status(publicError(error),true));},0);return;\n",
+          "after": "      setTimeout(async()=>{if(context!==value||context.ui.view!=='access')return;if(recovery){passwordRecovery();return;}\n        const offline=await offlineGrimoireAvailable().catch(()=>false);\n        if(context!==value||context.ui.view!=='access')return;\n        if(offline&&!current.reason&&!invitationToken&&!callbackError)void go('access-unavailable');\n        else if(callbackError)void go('access-auth',{mode:'login'});\n        else if(initial)void go(initial);\n        else void next().catch(error=>status(publicError(error),true));},0);return;\n"
+        }
+      ]
+    },
+    "essai-stitch-v7/chrome.css": {
+      "reason": "Titre du bandeau lisible sur écran étroit.",
+      "beforeSha256": "904e6554ee557409c1185b587cab9e5c2df6676c8db7ed25eff1b90483d4ab5d",
+      "afterSha256": "a2d8d15e2da87c4e135e29bf06298d1435acff3a40eb5873c81b2769ec37c7e5",
+      "patches": [
+        {
+          "line": 16,
+          "before": "",
+          "after": "@media(max-width:390px){\n .e011-band-section{white-space:normal;overflow-wrap:anywhere;text-wrap:balance;overflow:visible;text-overflow:clip}\n}\n"
+        }
+      ]
+    },
+    "essai-stitch-v7/cuisine-e07.js": {
+      "reason": "Proposition de portions lors de la réservation d’un dessert préparé.",
+      "beforeSha256": "57e819f519786e17e8e0730043096451b0606f43d97e473b9623b6f0a38443a5",
+      "afterSha256": "0c72ab7e8d53cd1f523d5fee84dd2c4ebceed74aca0963f8d1a93f8b274c35c2",
+      "patches": [
+        {
+          "line": 34,
+          "before": "  box.innerHTML=`<div class=\"e073-meal-content\"><div class=\"e073-meal-visual\"><img class=\"e073-meal-image\" alt=\"\"></div><div class=\"e073-meal-copy\"><${detail?'h4':'h3'}>${esc(recipe?.name||(record?'Recette indisponible':'Aucun repas prévu'))}</${detail?'h4':'h3'}>${component==='dessert'?'<p class=\"e073-meal-category\">Dessert facultatif</p>':''}${record?'<p class=\"e073-meal-details\">'+esc([recipe?duration(recipe):'',counts(record)].filter(Boolean).join(' · '))+'</p>':''}${ready||record?.status==='préparé'?'<p class=\"e073-meal-category\">'+(component==='dessert'?'Dessert préparé · portions réservées, non consommées':'Repas préparé')+'</p>':''}</div></div>`;\n",
+          "after": "  box.innerHTML=`<div class=\"e073-meal-content\"><div class=\"e073-meal-visual\"><img class=\"e073-meal-image\" alt=\"\"></div><div class=\"e073-meal-copy\"><${detail?'h4':'h3'}>${esc(recipe?.name||(record?'Recette indisponible sur cet appareil':'Aucun repas prévu'))}</${detail?'h4':'h3'}>${component==='dessert'?'<p class=\"e073-meal-category\">Dessert facultatif</p>':''}${record?'<p class=\"e073-meal-details\">'+esc([recipe?duration(recipe):'',counts(record)].filter(Boolean).join(' · '))+'</p>':''}${ready||record?.status==='préparé'?'<p class=\"e073-meal-category\">'+(component==='dessert'?'Dessert préparé · portions réservées, non consommées':'Repas préparé')+'</p>':''}</div></div>`;\n"
+        },
+        {
+          "line": 39,
+          "before": "   if(!detail&&component==='main'&&recipe)buttons.innerHTML=c.button('e07p01-cook','Commencer à cuisiner',attrs);\n   if(!detail&&component==='dessert'&&!active(planned[rowKey(date,slot)])&&recipe&&!ready)buttons.innerHTML=c.button('e07p01-cook-component','Commencer à cuisiner',attrs);\n",
+          "after": "   if(recipe&&!ready&&window.DobbyRecipeOffline?.canCook(recipe.id))buttons.innerHTML=c.button('cook','Cuisiner hors ligne',attrs+` data-id=\"${esc(recipe.id)}\"`);\n   else if(!detail&&component==='main'&&recipe)buttons.innerHTML=c.button('e07p01-cook','Commencer à cuisiner',attrs);\n   else if(!detail&&component==='dessert'&&!active(planned[rowKey(date,slot)])&&recipe&&!ready)buttons.innerHTML=c.button('e07p01-cook-component','Commencer à cuisiner',attrs);\n"
+        },
+        {
+          "line": 68,
+          "before": "  const batches=store.batches.filter(b=>b.status==='prepared'&&(b.availablePortions>0||dessertDialog.expectedMeal?.dessertPreparationId===b.id));mealDialog.innerHTML='<h2>Utiliser un dessert déjà préparé</h2><p>Réserver des portions ne les marque pas comme consommées.</p><label class=\"cu-field\">Préparation disponible<select id=\"v7-dessert-batch\">'+batches.map(b=>'<option value=\"'+esc(b.id)+'\">'+esc((data.recipes.find(r=>r.id===b.recipeId)?.name||'Dessert enregistré')+' · '+b.availablePortions+' portions disponibles')+'</option>').join('')+'</select></label><label class=\"cu-field\">Portions à réserver pour ce service<input id=\"v7-dessert-allocation\" type=\"number\" min=\"0.1\" max=\"100\" step=\"0.1\" value=\"1\"></label>'+c.button('e07p01-dessert-allocate','Réserver ces portions',batches.length?'':'disabled')+c.button('e07p01-close-move','Fermer');\n",
+          "after": "  const prior=dessertDialog.expectedMeal,guests=prior?null:c.E.familyCounts();\n  const portions=prior\n   ? prior.dessertPortions??c.E.portions(prior.adult??prior.people??1,prior.children??0,prior.childFactor??.65)\n   : guests.unknown?0:c.E.portions(guests.adult,guests.children,.65);\n  const help=guests?.unknown?'<p class=\"cu-help\">Des profils du foyer sont sans catégorie. Indiquez les portions à réserver pour les convives de ce repas.</p>':'';\n  const batches=store.batches.filter(b=>b.status==='prepared'&&(b.availablePortions>0||prior?.dessertPreparationId===b.id));\n  mealDialog.innerHTML='<h2>Utiliser un dessert déjà préparé</h2><p>Réserver des portions ne les marque pas comme consommées.</p><label class=\"cu-field\">Préparation disponible<select id=\"v7-dessert-batch\">'+batches.map(b=>'<option value=\"'+esc(b.id)+'\">'+esc((data.recipes.find(r=>r.id===b.recipeId)?.name||'Dessert enregistré')+' · '+b.availablePortions+' portions disponibles')+'</option>').join('')+'</select></label><label class=\"cu-field\">Portions à réserver pour ce service<input id=\"v7-dessert-allocation\" type=\"number\" min=\"0.01\" max=\"100\" step=\"0.01\" value=\"'+esc(portions>0?portions:'')+'\"></label>'+help+c.button('e07p01-dessert-allocate','Réserver ces portions',batches.length?'':'disabled')+c.button('e07p01-close-move','Fermer');\n"
+        }
+      ]
+    },
+    "essai-stitch-v7/cuisine-e074.js": {
+      "reason": "Portions du foyer dans la planification depuis la fiche et contrôle explicite des profils indéterminés.",
+      "beforeSha256": "1b01b79071b5a562cfe730a3e4f9983de4755d2d655e8b7a34fbc911ab30cce2",
+      "afterSha256": "22f0f1c2a3ca55532d5c8848e312baf499ff353d507fdc60b4e6867f09efa304",
+      "patches": [
+        {
+          "line": 14,
+          "before": " main.innerHTML=`<div class=\"e074-fiche-label\">${btn('back','‹','aria-label=\"Retour au Grimoire\"')}<span>Fiche Recette</span>${btn('favorite',star,`data-id=\"${esc(r.id)}\" aria-label=\"${r.fav?'Retirer des favoris':'Ajouter aux favoris'}\" aria-pressed=\"${!!r.fav}\"`)}</div><h1>${esc(name(r))}</h1><figure class=\"e074-cover\"><img alt=\"${esc(name(r))}\"></figure>${r.removedAt?'<p class=\"e074-warning\">Recette retirée du catalogue. Les repas existants restent conservés.</p>':''}<div class=\"e074-metrics\">${[['Durée',minutes==null?'À compléter':minutes+' min'],['Portions',r.servings??'À compléter'],['Catégorie',r.category||'À compléter']].map(([k,v])=>`<div data-e074-metric><span>${k}</span><strong>${esc(v)}</strong></div>`).join('')}</div><div class=\"e074-methods\" aria-label=\"Méthode de préparation\">${btn('e074-method','Traditionnelle',`id=\"mode-trad-btn\" data-method=\"classic\" aria-pressed=\"${m.method==='classic'}\" ${m.classic.length?'':'disabled'}`)}${btn('e074-method','Thermomix TM5',`id=\"mode-tm5-btn\" data-method=\"tm5\" aria-pressed=\"${m.method==='tm5'}\" ${m.tm5.length?'':'disabled'}`)}</div><div class=\"e074-servings\"><span>Portions à préparer</span>${btn('servings','−','id=\"btn-decrease\" data-delta=\"-1\" aria-label=\"Diminuer les portions\"')}<strong id=\"servings-display\">${esc(ui.servings??'À compléter')}</strong>${btn('servings','+','id=\"btn-increase\" data-delta=\"1\" aria-label=\"Augmenter les portions\"')}</div><div class=\"e074-tabs\" role=\"tablist\" aria-label=\"Contenu de la recette\">${btn('e074-tab','Ingrédients',`id=\"tab-btn-ingredients\" data-tab=\"ingredients\" role=\"tab\" aria-controls=\"tab-content-ingredients\" aria-selected=\"${ui.recipeTab!=='steps'}\"`)}${btn('e074-tab','Préparation',`id=\"tab-btn-steps\" data-tab=\"steps\" role=\"tab\" aria-controls=\"tab-content-steps\" aria-selected=\"${ui.recipeTab==='steps'}\"`)}</div><section id=\"tab-content-ingredients\" role=\"tabpanel\" aria-labelledby=\"tab-btn-ingredients\" ${ui.recipeTab==='steps'?'hidden':''}><h2>Ingrédients</h2><ul id=\"ingredients-list\">${r.ingredients.map(([n,q,u])=>`<li><span>${esc(n||'Nom à compléter')}</span><strong>${q==null||!r.servings?'Quantité à compléter':esc(E.amount(q,ui.servings,r.servings))+' '+esc(u||'unité à compléter')}</strong></li>`).join('')||'<li>Ingrédients à compléter</li>'}</ul></section><section id=\"tab-content-steps\" role=\"tabpanel\" aria-labelledby=\"tab-btn-steps\" ${ui.recipeTab==='steps'?'':'hidden'}><h2>Préparation ${m.method==='tm5'?'TM5':''}</h2>${m.method==='tm5'?'<p class=\"e074-warning\">'+(m.adaptation?.verified===true&&m.adaptation?.verifiedAt?'Adaptation contrôlée manuellement':'À vérifier avant utilisation — réglages non contrôlés')+'</p>':''}<ol class=\"e074-instructions\">${m.steps.map((s,i)=>`<li><p>${esc(s.text||'Instruction à compléter')}</p>${m.method==='tm5'&&settings(s)?'<small>'+settings(s)+'</small>':''}${stepPhotos(r.stepImages?.find(step=>step.method===m.method&&step.stepIndex===i)?.images||[])}</li>`).join('')||'<li>Étapes à compléter</li>'}</ol></section>${btn('e074-plan','Planifier ce repas',r.removedAt?'disabled':'')}<div class=\"e074-recipe-tools\">${btn('edit-recipe','Modifier la recette')}${btn('e074-remove','Supprimer la recette',r.removedAt?'disabled':'')}</div>`;\n",
+          "after": " main.innerHTML=`<div class=\"e074-fiche-label\">${btn('back','‹','aria-label=\"Retour au Grimoire\"')}<span>Fiche Recette</span>${btn('favorite',star,`data-id=\"${esc(r.id)}\" aria-label=\"${r.fav?'Retirer des favoris':'Ajouter aux favoris'}\" aria-pressed=\"${!!r.fav}\"`)}</div><h1>${esc(name(r))}</h1><figure class=\"e074-cover\"><img alt=\"${esc(name(r))}\"></figure>${r.removedAt?'<p class=\"e074-warning\">Recette retirée du catalogue. Les repas existants restent conservés.</p>':''}<div class=\"e074-metrics\">${[['Durée',minutes==null?'À compléter':minutes+' min'],['Portions',r.servings??'À compléter'],['Catégorie',r.category||'À compléter']].map(([k,v])=>`<div data-e074-metric><span>${k}</span><strong>${esc(v)}</strong></div>`).join('')}</div><div class=\"e074-methods\" aria-label=\"Méthode de préparation\">${btn('e074-method','Traditionnelle',`id=\"mode-trad-btn\" data-method=\"classic\" aria-pressed=\"${m.method==='classic'}\" ${m.classic.length?'':'disabled'}`)}${btn('e074-method','Thermomix TM5',`id=\"mode-tm5-btn\" data-method=\"tm5\" aria-pressed=\"${m.method==='tm5'}\" ${m.tm5.length?'':'disabled'}`)}</div><div class=\"e074-servings\"><span>Portions à préparer</span>${btn('servings','−','id=\"btn-decrease\" data-delta=\"-1\" aria-label=\"Diminuer les portions\"')}<strong id=\"servings-display\">${esc(ui.servings??'À compléter')}</strong>${btn('servings','+','id=\"btn-increase\" data-delta=\"1\" aria-label=\"Augmenter les portions\"')}</div><div class=\"e074-tabs\" role=\"tablist\" aria-label=\"Contenu de la recette\">${btn('e074-tab','Ingrédients',`id=\"tab-btn-ingredients\" data-tab=\"ingredients\" role=\"tab\" aria-controls=\"tab-content-ingredients\" aria-selected=\"${ui.recipeTab!=='steps'}\"`)}${btn('e074-tab','Préparation',`id=\"tab-btn-steps\" data-tab=\"steps\" role=\"tab\" aria-controls=\"tab-content-steps\" aria-selected=\"${ui.recipeTab==='steps'}\"`)}</div><section id=\"tab-content-ingredients\" role=\"tabpanel\" aria-labelledby=\"tab-btn-ingredients\" ${ui.recipeTab==='steps'?'hidden':''}><h2>Ingrédients</h2><ul id=\"ingredients-list\">${r.ingredients.map(([n,q,u])=>`<li><span>${esc(n||'Nom à compléter')}</span><strong>${q==null||!r.servings?'Quantité à compléter':esc(E.amount(q,ui.servings,r.servings))+' '+esc(u||'unité à compléter')}</strong></li>`).join('')||'<li>Ingrédients à compléter</li>'}</ul></section><section id=\"tab-content-steps\" role=\"tabpanel\" aria-labelledby=\"tab-btn-steps\" ${ui.recipeTab==='steps'?'':'hidden'}><h2>Préparation ${m.method==='tm5'?'TM5':''}</h2>${m.method==='tm5'?'<p class=\"e074-warning\">'+(m.adaptation?.verified===true&&m.adaptation?.verifiedAt?'Adaptation contrôlée manuellement':'À vérifier avant utilisation — réglages non contrôlés')+'</p>':''}<ol class=\"e074-instructions\">${m.steps.map((s,i)=>`<li><p>${esc(s.text||'Instruction à compléter')}</p>${m.method==='tm5'&&settings(s)?'<small>'+settings(s)+'</small>':''}${stepPhotos(r.stepImages?.find(step=>step.method===m.method&&step.stepIndex===i)?.images||[])}</li>`).join('')||'<li>Étapes à compléter</li>'}</ol></section>${btn('e074-plan','Planifier ce repas',r.removedAt?'disabled':'')}<div class=\"e074-recipe-tools\">${r.offlineCopy?'':btn('edit-recipe','Modifier la recette')+btn('e074-remove','Supprimer la recette',r.removedAt?'disabled':'')}</div>`;\n"
+        },
+        {
+          "line": 24,
+          "before": "function calendar(){const data=c.E.read(),r=data.recipes.find(r=>r.id===plan.recipeId),days=Array.from({length:7},(_,i)=>dateAt(plan.start,i));showModal(`<h2>Planifier ce repas</h2><p>${esc(name(r))}</p>${plan.warning?'<p class=\"e074-warning\">'+esc(plan.warning)+'</p>':''}<div class=\"e074-week-nav\">${btn('e074-plan-shift','‹','data-delta=\"-7\" aria-label=\"Semaine précédente\"')}<strong>${esc(labelDate(days[0]))} — ${esc(labelDate(days[6]))}</strong>${btn('e074-plan-shift','›','data-delta=\"7\" aria-label=\"Semaine suivante\"')}</div><div class=\"e074-plan-grid\">${days.map(date=>`<section><h3>${esc(labelDate(date))}</h3>${['midi','soir'].map(slot=>{const meal=data.state.planned[date+'-'+slot],existing=data.recipes.find(r=>r.id===meal?.id);return btn('e074-plan-slot',`<strong>${slot==='midi'?'Midi':'Soir'}</strong><span>${esc(existing?name(existing):meal?'Repas enregistré':'Libre')}</span>`,`data-date=\"${date}\" data-slot=\"${slot}\" aria-pressed=\"${plan.date===date&&plan.slot===slot}\"`);}).join('')}</section>`).join('')}</div><div class=\"e074-plan-counts\"><label>Adultes<input id=\"e074-plan-adults\" type=\"number\" min=\"0\" max=\"30\" value=\"${plan.adult}\"></label><label>Enfants<input id=\"e074-plan-children\" type=\"number\" min=\"0\" max=\"30\" value=\"${plan.children}\"></label></div><p>Les courses ne sont pas modifiées. Les quantités suivront les portions du foyer.</p>${btn('e074-plan-confirm','Confirmer ce repas',plan.date?'':'disabled')}${btn('e074-modal-cancel','Annuler')}`,'Calendrier de planification');}\n",
+          "after": "function calendar(){\n const data=c.E.read(),r=data.recipes.find(r=>r.id===plan.recipeId),days=Array.from({length:7},(_,i)=>dateAt(plan.start,i));\n const requiresConfirmation=plan.date&&!plan.expectedMeal&&plan.unknownGuests>0;\n const confirmation=requiresConfirmation?`<p class=\"cu-help\">${plan.unknownGuests} profil(s) sans catégorie sont hors du calcul initial. Ajustez les compteurs si ces personnes participent.</p><label><input id=\"e074-confirm-guests\" type=\"checkbox\"> Je confirme les convives de ce repas</label>`:'';\n showModal(`<h2>Planifier ce repas</h2><p>${esc(name(r))}</p>${plan.warning?'<p class=\"e074-warning\">'+esc(plan.warning)+'</p>':''}<div class=\"e074-week-nav\">${btn('e074-plan-shift','‹','data-delta=\"-7\" aria-label=\"Semaine précédente\"')}<strong>${esc(labelDate(days[0]))} — ${esc(labelDate(days[6]))}</strong>${btn('e074-plan-shift','›','data-delta=\"7\" aria-label=\"Semaine suivante\"')}</div><div class=\"e074-plan-grid\">${days.map(date=>`<section><h3>${esc(labelDate(date))}</h3>${['midi','soir'].map(slot=>{const meal=data.state.planned[date+'-'+slot],existing=data.recipes.find(r=>r.id===meal?.id);return btn('e074-plan-slot',`<strong>${slot==='midi'?'Midi':'Soir'}</strong><span>${esc(existing?name(existing):meal?'Repas enregistré':'Libre')}</span>`,`data-date=\"${date}\" data-slot=\"${slot}\" aria-pressed=\"${plan.date===date&&plan.slot===slot}\"`);}).join('')}</section>`).join('')}</div><div class=\"e074-plan-counts\"><label>Adultes<input id=\"e074-plan-adults\" type=\"number\" min=\"0\" max=\"30\" value=\"${plan.adult}\"></label><label>Enfants<input id=\"e074-plan-children\" type=\"number\" min=\"0\" max=\"30\" value=\"${plan.children}\"></label></div><p>Les courses ne sont pas modifiées. Les quantités suivront les portions du foyer.</p>${confirmation}${btn('e074-plan-confirm','Confirmer ce repas',plan.date&&!requiresConfirmation?'':'disabled')}${btn('e074-modal-cancel','Annuler')}`,'Calendrier de planification');\n $('#e074-confirm-guests')?.addEventListener('change',event=>{\n  $('[data-cu-action=e074-plan-confirm]').disabled=!event.target.checked;\n });\n const clearConfirmation=()=>{\n  const control=$('#e074-confirm-guests');\n  if(control){control.checked=false;$('[data-cu-action=e074-plan-confirm]').disabled=true;}\n };\n $('#e074-plan-adults').addEventListener('input',clearConfirmation);\n $('#e074-plan-children').addEventListener('input',clearConfirmation);\n}\nfunction preserveNewGuests(){\n if(plan.expectedMeal)return;\n plan.newAdults=Number($('#e074-plan-adults').value);\n plan.newChildren=Number($('#e074-plan-children').value);\n}\nfunction showSlotGuests(){\n plan.adult=plan.expectedMeal?.adult??plan.expectedMeal?.people??plan.newAdults;\n plan.children=plan.expectedMeal?plan.expectedMeal.children??0:plan.newChildren;\n}\n"
+        },
+        {
+          "line": 50,
+          "before": " const data=c.E.read();\n const day=today();\n plan={recipeId,warning,start:monday(day),date:null,slot:null,adult:data.state.adult??data.state.people??2,children:data.state.children??0};\n",
+          "after": " const guests=c.E.familyCounts();\n plan={recipeId,warning,start:monday(today()),date:null,slot:null,expectedMeal:null,newAdults:guests.adult,newChildren:guests.children,unknownGuests:guests.unknown};\n showSlotGuests();\n"
+        },
+        {
+          "line": 90,
+          "before": " else if(a==='e074-plan-shift'){plan.adult=Number($('#e074-plan-adults').value);plan.children=Number($('#e074-plan-children').value);plan.start=dateAt(plan.start,Number(el.dataset.delta));plan.date=null;calendar();}\n else if(a==='e074-plan-slot'){plan.adult=Number($('#e074-plan-adults').value);plan.children=Number($('#e074-plan-children').value);plan.date=el.dataset.date;plan.slot=el.dataset.slot;plan.expectedMeal=data.state.planned[plan.date+'-'+plan.slot]||null;if(plan.expectedMeal){plan.adult=plan.expectedMeal.adult??plan.expectedMeal.people??2;plan.children=plan.expectedMeal.children??0;}calendar();}\n else if(a==='e074-plan-confirm'){const prior=plan.expectedMeal;if(prior&&!window.confirm('Remplacer le repas déjà prévu sur ce créneau ?'))return true;const result=E.planRecipe({id:plan.recipeId,date:plan.date,slot:plan.slot,adult:Number($('#e074-plan-adults').value),children:Number($('#e074-plan-children').value),expectedMeal:prior,replaceConfirmed:!!prior});if(result===false)throw Error('Le repas n’a pas pu être confirmé.');closeModal();c.notice('Repas planifié. Les courses restent inchangées.');window.DobbyMagicAudio?.play('confirm');}\n",
+          "after": " else if(a==='e074-plan-shift'){preserveNewGuests();plan.start=dateAt(plan.start,Number(el.dataset.delta));plan.date=null;plan.expectedMeal=null;showSlotGuests();calendar();}\n else if(a==='e074-plan-slot'){preserveNewGuests();plan.date=el.dataset.date;plan.slot=el.dataset.slot;plan.expectedMeal=data.state.planned[plan.date+'-'+plan.slot]||null;showSlotGuests();calendar();}\n else if(a==='e074-plan-confirm'){const prior=plan.expectedMeal;if(!plan.date||!prior&&plan.unknownGuests>0&&!$('#e074-confirm-guests')?.checked)throw Error('Confirmez les convives avant de planifier ce repas.');if(prior&&!window.confirm('Remplacer le repas déjà prévu sur ce créneau ?'))return true;const result=E.planRecipe({id:plan.recipeId,date:plan.date,slot:plan.slot,adult:Number($('#e074-plan-adults').value),children:Number($('#e074-plan-children').value),expectedMeal:prior,replaceConfirmed:!!prior});if(result===false)throw Error('Le repas n’a pas pu être confirmé.');closeModal();c.notice('Repas planifié. Les courses restent inchangées.');window.DobbyMagicAudio?.play('confirm');}\n"
+        }
+      ]
+    },
+    "essai-stitch-v7/cuisine-engine.js": {
+      "reason": "Portions fondées sur les catégories du foyer et changements validés de l’accès Grimoire.",
+      "beforeSha256": "f08e1620773a3f12f079f4899dfcaea20a12dcd8deed12b97e6d1160b1754682",
+      "afterSha256": "4263307373ca066b77e14d030a98a415d6cebd731792f89973b44753e739594b",
+      "patches": [
+        {
+          "line": 5,
+          "before": "  let childCooking=null;\n",
+          "after": "  let localCooking=null;\n  const offlineCookingAllowed=id=>window.DobbyRecipeOffline?.canCook(id)===true;\n  function currentLocalCooking(){\n    return localCooking&&localCooking.scope===window.DobbyStitchV7?.accountScope?.() ? localCooking : null;\n  }\n  const offlineCookingActive=()=>currentLocalCooking()?.offline===true;\n"
+        },
+        {
+          "line": 23,
+          "before": "    childCooking=null;\n",
+          "after": "    localCooking=null;\n"
+        },
+        {
+          "line": 34,
+          "before": "    if(childAccess()?.restricted){\n      const cooking=childAccess().active&&childCooking?.scope===window.DobbyStitchV7.accountScope()?childCooking:null;\n      Object.assign(data.state,{cook:!!cooking,cookMeal:null,cookStep:cooking?.index||0,cookMethod:cooking?.method||null});\n",
+          "after": "    const cooking = currentLocalCooking();\n    if(access?.restricted || cooking){\n      Object.assign(data.state,{cook:!!cooking,cookMeal:null,cookStep:cooking?.index||0,cookMethod:cooking?.method||null,offlineCooking:Boolean(cooking?.offline)});\n"
+        },
+        {
+          "line": 65,
+          "before": "    return evaluate(`const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Brussels',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()),part=name=>parts.find(x=>x.type===name).value,day=part('year')+'-'+part('month')+'-'+part('day'),at=new Date(day+'T12:00:00'),rows=Array.isArray(st.familyMembers)?st.familyMembers:[],members=[...new Map(rows.filter(m=>m&&typeof m==='object').map((m,i)=>[m.id||'position-'+i,m])).values()];\n      if(!members.length)return {adult:Math.max(0,Number(st.adult)||0),children:Math.max(0,Number(st.children)||0),babies:0,unknown:0,total:Math.max(0,Number(st.adult)||0)+Math.max(0,Number(st.children)||0),source:'preferences'};\n      const counts={adult:0,children:0,babies:0,unknown:0,total:0,source:'family'};\n      for(const member of members){const value=member.birthdate,born=typeof value==='string'&&/^\\\\d{4}-\\\\d{2}-\\\\d{2}$/.test(value)?new Date(value+'T12:00:00'):null;let age=null;\n        if(born&&Number.isFinite(born.getTime())&&[born.getFullYear(),String(born.getMonth()+1).padStart(2,'0'),String(born.getDate()).padStart(2,'0')].join('-')===value){age=at.getFullYear()-born.getFullYear();if(at.getMonth()<born.getMonth()||at.getMonth()===born.getMonth()&&at.getDate()<born.getDate())age--;if(age<0||age>130)age=null;}\n        if(age===null){counts.adult++;counts.unknown++;}else if(age<3)counts.babies++;else if(age<18)counts.children++;else counts.adult++;\n      }counts.total=counts.adult+counts.children;return counts;`);\n",
+          "after": "    return evaluate(`\n      const rows=Array.isArray(st.familyMembers)?st.familyMembers:[];\n      const members=[...new Map(rows.filter(m=>m&&typeof m==='object').map((m,i)=>[m.id||'position-'+i,m])).values()];\n      const counts={adult:0,children:0,babies:0,animals:0,unknown:0,total:0,source:'family'};\n      if(!members.length){\n        counts.adult=Math.max(0,Number(st.adult)||0);\n        counts.children=Math.max(0,Number(st.children)||0);\n        counts.source='preferences';\n      }\n      for(const member of members){\n        const eligibility=window.DobbyFamilyMembers?.mealEligibility(member);\n        if(eligibility==='adult')counts.adult++;\n        else if(eligibility==='child')counts.children++;\n        else if(eligibility==='excluded')counts[member.memberCategory==='baby'?'babies':'animals']++;\n        else counts.unknown++;\n      }\n      counts.total=counts.adult+counts.children;\n      return counts;\n    `);\n"
+        },
+        {
+          "line": 101,
+          "before": "    if(read().customIds.includes(id))win().DobbyArchiveSources?.get('recipes',id);\n    if(childAccess()?.restricted){\n      if(!childAccess().active||meal)throw Error('Les données partagées sont en lecture seule pour ce profil.');\n",
+          "after": "    const current = currentLocalCooking(), access = childAccess();\n    const offline = offlineCookingAllowed(id) || Boolean(current?.offline && current.id === id);\n    if(read().customIds.includes(id)&&!offline)win().DobbyArchiveSources?.get('recipes',id);\n    if(access?.restricted || offline){\n      if(access?.restricted&&(!access.active||meal))throw Error('Les données partagées sont en lecture seule pour ce profil.');\n"
+        },
+        {
+          "line": 111,
+          "before": "      const next=index??(childCooking?.scope===scope&&childCooking.id===id&&childCooking.method===method?childCooking.index:0);\n",
+          "after": "      const next=index??(current?.id===id&&current.method===method?current.index:0);\n"
+        },
+        {
+          "line": 113,
+          "before": "      childCooking={scope,id,method,index:next};\n",
+          "after": "      localCooking={scope,id,method,index:next,offline};\n"
+        },
+        {
+          "line": 116,
+          "before": "",
+          "after": "    localCooking=null;\n"
+        },
+        {
+          "line": 188,
+          "before": "    if(childAccess()?.restricted){\n      if(!childAccess().active||childCooking?.scope!==window.DobbyStitchV7.accountScope())throw Error('Aucune préparation en cours.');\n      childCooking=null;\n",
+          "after": "    const local = currentLocalCooking(), access = childAccess();\n    if(access?.restricted || local?.offline){\n      if(!local||access?.restricted&&!access.active)throw Error('Aucune préparation en cours.');\n      localCooking=null;\n"
+        },
+        {
+          "line": 352,
+          "before": "  return Object.freeze({ win, evaluate, page, read, amount, portions, familyCounts, reserveIngredients, choose, mealAction, componentAction, dessertPreparations, prepareDessert, allocateDessert, finishCook, favorite, cook, cookAt, tm5, saveTM, saveRecipe, saveRecipeWithMedia, prepareRecipeMedia, recipeUsage, removeRecipe, restoreRecipe, planRecipe, batch, commitBatch, shop, finalCheck, history, family, familyCheck, exportRecipes, prepareRecipeImport, commitRecipeImport });\n",
+          "after": "  return Object.freeze({ win, evaluate, page, read, amount, portions, familyCounts, reserveIngredients, choose, mealAction, componentAction, dessertPreparations, prepareDessert, allocateDessert, finishCook, favorite, cook, cookAt, offlineCookingActive, tm5, saveTM, saveRecipe, saveRecipeWithMedia, prepareRecipeMedia, recipeUsage, removeRecipe, restoreRecipe, planRecipe, batch, commitBatch, shop, finalCheck, history, family, familyCheck, exportRecipes, prepareRecipeImport, commitRecipeImport });\n"
+        }
+      ]
+    },
+    "essai-stitch-v7/cuisine-p01.js": {
+      "reason": "Portions du foyer dans le choix de repas et de dessert.",
+      "beforeSha256": "3f708e02b7794c5906c068f0dd3ce3ad4b049e43f7f95dc158b2de41f5271a2c",
+      "afterSha256": "eec993500723fa899061424b5121929170aa016325d538e5fe822df69d8c12e1",
+      "patches": [
+        {
+          "line": 37,
+          "before": "",
+          "after": "  ui.p01GuestsConfirmed=Boolean(meal)||!household.unknown;\n"
+        },
+        {
+          "line": 44,
+          "before": " function counts(){const ui=c.ui,h=ui.p01Household,total=Number(ui.adult)+Number(ui.children),portions=c.E.portions(Number(ui.adult),Number(ui.children),ui.p01ChildFactor);return `<section class=\"p01-panel\" aria-labelledby=\"p01-guests-title\"><h2 id=\"p01-guests-title\">Les convives</h2><div class=\"p01-counts\">${[['adult','Adultes','adultCount'],['children','Enfants','childCount']].map(([key,label,id])=>`<div class=\"p01-count\"><span>${label}</span><div>${button('p01-count','−',`data-key=\"${key}\" data-delta=\"-1\" aria-label=\"Diminuer les ${label.toLowerCase()}\" ${ui[key]<=0?'disabled':''}`)}<output id=\"${id}\" aria-label=\"Nombre d’${label.toLowerCase()}\">${esc(ui[key])}</output>${button('p01-count','+',`data-key=\"${key}\" data-delta=\"1\" aria-label=\"Augmenter les ${label.toLowerCase()}\" ${total>=20?'disabled':''}`)}</div></div>`).join('')}</div><p class=\"p01-portions\"><span id=\"totalGuests\">${esc(total)} convive${total===1?'':'s'}</span> · <span id=\"ratioSummary\">${Number(portions).toLocaleString('fr-BE')} portions</span></p><p class=\"p01-help\">Enfants × ${Number(ui.p01ChildFactor).toLocaleString('fr-BE')}${h?.babies?' · '+h.babies+' bébé'+(h.babies===1?' exclu':'s exclus'):''}</p>${!data.state.planned?.[ui.date+'-'+ui.slot]&&h?.source!=='family'?'<p class=\"p01-help\">Aucun membre du foyer renseigné : ajustez les convives.</p>':''}${h?.unknown?'<p class=\"p01-help\">Âge non renseigné pour '+esc(h.unknown)+' membre(s), compté(s) parmi les adultes.</p>':''}</section>`;}\n",
+          "after": " function counts(){\n  const ui=c.ui,h=ui.p01Household,total=Number(ui.adult)+Number(ui.children),portions=c.E.portions(Number(ui.adult),Number(ui.children),ui.p01ChildFactor);\n  const showDefaults=!ui.p01ExpectedMeal;\n  const excluded=[h?.babies?h.babies+' bébé'+(h.babies===1?' exclu':'s exclus'):'',h?.animals?h.animals+' animal'+(h.animals===1?' exclu':'aux exclus'):''].filter(Boolean);\n  const resolution=showDefaults&&h?.unknown\n   ? `<p class=\"p01-help\">${h.unknown} profil(s) sans catégorie sont hors du calcul initial. Ajustez les compteurs si ces personnes participent.</p>${button('p01-confirm-guests',ui.p01GuestsConfirmed?'Convives vérifiés':'Confirmer les convives',`data-p01-confirm-guests ${ui.p01GuestsConfirmed?'disabled':''}`)}`\n   : '';\n  return `<section class=\"p01-panel\" aria-labelledby=\"p01-guests-title\"><h2 id=\"p01-guests-title\">Les convives</h2><div class=\"p01-counts\">${[['adult','Adultes','adultCount'],['children','Enfants','childCount']].map(([key,label,id])=>`<div class=\"p01-count\"><span>${label}</span><div>${button('p01-count','−',`data-key=\"${key}\" data-delta=\"-1\" aria-label=\"Diminuer les ${label.toLowerCase()}\" ${ui[key]<=0?'disabled':''}`)}<output id=\"${id}\" aria-label=\"Nombre d’${label.toLowerCase()}\">${esc(ui[key])}</output>${button('p01-count','+',`data-key=\"${key}\" data-delta=\"1\" aria-label=\"Augmenter les ${label.toLowerCase()}\" ${total>=20?'disabled':''}`)}</div></div>`).join('')}</div><p class=\"p01-portions\"><span id=\"totalGuests\">${esc(total)} convive${total===1?'':'s'}</span> · <span id=\"ratioSummary\">${Number(portions).toLocaleString('fr-BE')} portions</span></p><p class=\"p01-help\">Enfants × ${Number(ui.p01ChildFactor).toLocaleString('fr-BE')}${showDefaults&&excluded.length?' · '+excluded.join(' · '):''}</p>${showDefaults&&h?.source!=='family'?'<p class=\"p01-help\">Aucun membre du foyer renseigné : ajustez les convives.</p>':''}${resolution}</section>`;\n }\n"
+        },
+        {
+          "line": 67,
+          "before": "  const save=$('[data-p01-save]'),r=data.recipes.find(r=>r.id===ui.selected),total=Number(ui.adult)+Number(ui.children);if(save)save.disabled=!ui.p01Mode||!r||!Number.isFinite(Number(r.servings))||Number(r.servings)<=0||total<1||total>20;\n",
+          "after": "  const save=$('[data-p01-save]'),r=data.recipes.find(r=>r.id===ui.selected),total=Number(ui.adult)+Number(ui.children);if(save)save.disabled=!ui.p01Mode||!r||!ui.p01GuestsConfirmed||!Number.isFinite(Number(r.servings))||Number(r.servings)<=0||total<1||total>20;\n"
+        },
+        {
+          "line": 82,
+          "before": "  else if(a==='p01-count')ui[el.dataset.key]=Math.max(0,Number(ui[el.dataset.key])+Number(el.dataset.delta));\n",
+          "after": "  else if(a==='p01-count'){\n   ui[el.dataset.key]=Math.max(0,Number(ui[el.dataset.key])+Number(el.dataset.delta));\n   if(!ui.p01ExpectedMeal&&ui.p01Household.unknown)ui.p01GuestsConfirmed=false;\n  }\n  else if(a==='p01-confirm-guests')ui.p01GuestsConfirmed=true;\n"
+        },
+        {
+          "line": 93,
+          "before": "",
+          "after": "   if(!ui.p01GuestsConfirmed)throw Error('Confirmez les convives avant de planifier ce repas.');\n"
+        }
+      ]
+    },
+    "essai-stitch-v7/cuisine-shopping.js": {
+      "reason": "Invitation contextuelle à récupérer les articles locaux avec la confirmation native.",
+      "beforeSha256": "3115a98565868d69595febf4606eaa4cf5bf52d8a798cec1976b4c206dee2afd",
+      "afterSha256": "2029c437115d05eeb52383880bfe190636694f7d4c0c3df24c1635e457f62372",
+      "patches": [
+        {
+          "line": 121,
+          "before": " const E=options.E||window.DobbyCuisineEngine;if(!container)throw Error('Conteneur des paramètres requis.');let stopped=false,busy=false,confirmation=false,lastError='',message='';\n function paint(){if(stopped)return;let state;try{state=window.DobbyCuisineList.snapshot(E);}catch(error){container.textContent='Options de la liste indisponibles : '+error.message;return;}\n container.classList.add('e072-settings');container.innerHTML='<h2>Options de la liste</h2>'+(childReadOnly()?'<p role=\"status\">'+esc(readOnlyReason)+'</p>':'')+'<p>'+esc(state.shared?'La synchronisation du foyer est automatique.':'Les articles de cet appareil sont conservés. Connectez votre foyer pour les copier vers la liste familiale.')+'</p>'+(state.shared?'<button type=\"button\" data-shopping-setting=\"sync\">Synchroniser maintenant</button>':'')+(state.shared&&state.localCount?'<button type=\"button\" data-shopping-setting=\"transfer\">Copier les articles de cet appareil ('+state.localCount+')…</button>':'')+(state.shared&&state.legacyHomeCount?'<p>Anciennes déclarations locales conservées, non partagées : '+state.legacyHomeCount+'. Déclarez à nouveau une quantité pour la partager.</p>':'')+(state.error?'<p role=\"alert\">'+esc(state.error)+'</p>':'')+(state.shared&&state.homeSupported!==true?'<p role=\"alert\">'+esc(homeWarning(state))+'</p>':'')+(confirmation?'<div class=\"e072-settings-confirm\"><h3>Copier vers le foyer ?</h3><p>La liste de cet appareil reste conservée. Les copies déjà effectuées ne sont pas ajoutées une seconde fois.</p>'+E.read().state.shopFinal.items.map(x=>'<p>'+esc(x.name)+' — '+esc(x.detail||window.DobbyCuisineList.detail(x))+'</p>').join('')+'<button type=\"button\" data-shopping-setting=\"confirm-transfer\">Confirmer la copie</button><button type=\"button\" data-shopping-setting=\"cancel\">Annuler</button></div>':'')+(lastError?'<p role=\"alert\">'+esc(lastError)+'</p>':'')+(message?'<p role=\"status\">'+esc(message)+'</p>':'');for(const b of container.querySelectorAll('button')){b.disabled=busy||(childReadOnly()&&b.dataset.shoppingSetting.includes('transfer'));if(b.disabled&&childReadOnly())b.title=readOnlyReason;}\n",
+          "after": " const E=options.E||window.DobbyCuisineEngine,contextual=options.contextual===true;\n if(!container)throw Error('Conteneur des paramètres requis.');\n let stopped=false,busy=false,confirmation=null,lastError='',message='',rendered='',completed='';\n const copyState=()=>{\n  const {items,extras}=E.evaluate('return {items:st.shopFinal?.items||[],extras:st.extras||[]};');\n  const scope=E.win().DobbyFamilyUI?.grocery?.read?.()?.context;\n  return {scope,localCount:items.length+extras.length,key:JSON.stringify([scope,items,extras]),\n   available:Boolean(navigator.onLine&&scope&&(items.length||extras.length)&&!restricted()&&!childReadOnly())};\n };\n function confirmationMarkup(){\n  if(!confirmation)return '';\n  return '<div class=\"e072-settings-confirm\"><h3>Copier vers le foyer ?</h3><p>La liste de cet appareil reste conservée. Les copies déjà effectuées ne sont pas ajoutées une seconde fois.</p>'\n   +JSON.parse(confirmation.items).map(x=>'<p>'+esc(x.name)+' — '+esc(x.detail||window.DobbyCuisineList.detail(x))+'</p>').join('')\n   +'<button type=\"button\" data-shopping-setting=\"confirm-transfer\">Confirmer la copie</button><button type=\"button\" data-shopping-setting=\"cancel\">Annuler</button></div>';\n"
+        },
+        {
+          "line": 136,
+          "before": " async function handle(event){const button=event.target.closest('[data-shopping-setting]');if(!button||!container.contains(button)||busy)return;event.preventDefault();event.stopPropagation();const action=button.dataset.shoppingSetting;if(childReadOnly()&&action.includes('transfer')){lastError=readOnlyReason;paint();return;}lastError='';message='';if(action==='transfer'){confirmation={scope:window.DobbyCuisineList.snapshot(E).scope,items:JSON.stringify(E.read().state.shopFinal.items)};paint();return;}if(action==='cancel'){confirmation=false;paint();return;}busy=true;paint();try{if(action==='sync'){await E.win().DobbyFamilyUI.grocery.sync();const current=window.DobbyCuisineList.snapshot(E);if(current.error)throw Error(current.error);message='Synchronisation demandée. '+current.status;}else if(action==='confirm-transfer'){if(!confirmation||window.DobbyCuisineList.snapshot(E).scope!==confirmation.scope)throw Error('Le foyer actif a changé. Annulez la copie et vérifiez les paramètres.');if(JSON.stringify(E.read().state.shopFinal.items)!==confirmation.items)throw Error('Les articles locaux ont changé. Annulez la copie puis ouvrez un nouveau récapitulatif.');await window.DobbyCuisineList.transfer(E);confirmation=false;message='Copie enregistrée sur cet appareil ; synchronisation du foyer à vérifier.';}}catch(error){lastError=error.message;}finally{busy=false;paint();}}\n container.addEventListener('click',handle);paint();return()=>{stopped=true;container.removeEventListener('click',handle);};\n",
+          "after": " function paint(){\n  if(stopped)return;\n  let markup='';\n  try{\n   if(contextual){\n    const state=copyState();\n    if(!state.available||confirmation&&state.scope!==confirmation.scope){\n     if(confirmation&&!busy){confirmation=null;lastError='Le foyer actif a changé ou n’est plus disponible. La copie est annulée.';}\n    }\n    if(message&&completed!==state.key)message='';\n    if(state.available&&state.key!==completed)markup='<button type=\"button\" data-shopping-setting=\"transfer\">Copier les articles de cet appareil ('+state.localCount+')…</button>';\n   }else{\n    const state=window.DobbyCuisineList.snapshot(E);\n    markup='<h2>Options de la liste</h2>'+(childReadOnly()?'<p role=\"status\">'+esc(readOnlyReason)+'</p>':'')\n     +'<p>'+esc(state.shared?'La synchronisation du foyer est automatique.':'Les articles de cet appareil sont conservés. Connectez votre foyer pour les copier vers la liste familiale.')+'</p>'\n     +(state.shared?'<button type=\"button\" data-shopping-setting=\"sync\">Synchroniser maintenant</button>':'')\n     +(state.shared&&state.localCount?'<button type=\"button\" data-shopping-setting=\"transfer\">Copier les articles de cet appareil ('+state.localCount+')…</button>':'')\n     +(state.shared&&state.legacyHomeCount?'<p>Anciennes déclarations locales conservées, non partagées : '+state.legacyHomeCount+'. Déclarez à nouveau une quantité pour la partager.</p>':'')\n     +(state.error?'<p role=\"alert\">'+esc(state.error)+'</p>':'')\n     +(state.shared&&state.homeSupported!==true?'<p role=\"alert\">'+esc(homeWarning(state))+'</p>':'');\n   }\n  }catch(error){if(!contextual)markup='<p role=\"alert\">Options de la liste indisponibles : '+esc(error.message)+'</p>';}\n  markup+=confirmationMarkup()+(lastError?'<p role=\"alert\">'+esc(lastError)+'</p>':'')+(message?'<p role=\"status\">'+esc(message)+'</p>':'');\n  container.hidden=contextual&&!markup;\n  const disabled=busy||childReadOnly(),signature=JSON.stringify([markup,disabled]);\n  if(signature===rendered)return;\n  rendered=signature;\n  container.innerHTML=markup;\n  for(const button of container.querySelectorAll('button')){\n   button.disabled=busy||(disabled&&button.dataset.shoppingSetting.includes('transfer'));\n   if(button.disabled&&!busy)button.title=readOnlyReason;\n  }\n }\n async function handle(event){\n  const button=event.target.closest('[data-shopping-setting]');\n  if(!button||!container.contains(button)||busy)return;\n  event.preventDefault();event.stopPropagation();\n  const action=button.dataset.shoppingSetting;\n  if(childReadOnly()&&action.includes('transfer')){lastError=readOnlyReason;paint();return;}\n  lastError='';message='';\n  if(action==='cancel'){\n   confirmation=null;paint();container.querySelector('[data-shopping-setting=transfer]')?.focus();return;\n  }\n  busy=true;paint();\n  try{\n   if(action==='transfer'){\n    if(contextual&&!copyState().available)throw Error('La copie n’est plus disponible. Vérifiez la connexion au foyer.');\n    const state=window.DobbyCuisineList.snapshot(E);\n    confirmation={scope:state.scope,items:JSON.stringify(E.read().state.shopFinal.items)};\n   }else if(action==='sync'){\n    await E.win().DobbyFamilyUI.grocery.sync();\n    const current=window.DobbyCuisineList.snapshot(E);\n    if(current.error)throw Error(current.error);\n    message='Synchronisation demandée. '+current.status;\n   }else if(action==='confirm-transfer'){\n    if(!confirmation||window.DobbyCuisineList.snapshot(E).scope!==confirmation.scope)throw Error('Le foyer actif a changé. Annulez la copie et vérifiez les paramètres.');\n    if(contextual&&!copyState().available)throw Error('La copie n’est plus disponible. Vérifiez la connexion au foyer.');\n    if(JSON.stringify(E.read().state.shopFinal.items)!==confirmation.items)throw Error('Les articles locaux ont changé. Annulez la copie puis ouvrez un nouveau récapitulatif.');\n    const key=contextual?copyState().key:'';\n    const added=await window.DobbyCuisineList.transfer(E);\n    confirmation=null;\n    completed=key;\n    message=added===0?'Ces articles ont déjà été copiés vers ce foyer.':'Copie enregistrée sur cet appareil ; synchronisation du foyer à vérifier.';\n   }\n  }catch(error){lastError=error.message;}finally{\n   busy=false;paint();\n   if(action==='transfer')container.querySelector('[data-shopping-setting=confirm-transfer]')?.focus();\n  }\n }\n container.classList.add('e072-settings');\n container.addEventListener('click',handle);\n paint();\n const timer=contextual?setInterval(()=>{if(container.isConnected)paint();else dispose();},1000):null;\n function dispose(){stopped=true;clearInterval(timer);container.removeEventListener('click',handle);}\n return dispose;\n"
+        }
+      ]
+    },
+    "essai-stitch-v7/cuisine.css": {
+      "reason": "Changement de source dans le périmètre de finalisation avant recette familiale.",
+      "beforeSha256": "4ee5fcfa74c30b7b525deecea2d91992370642291b898ac289b99fd09e500270",
+      "afterSha256": "d5682365d0796a96094074e11eb52a4a252a8e65fc74833ea6a4f3f25ba6b43c",
+      "patches": [
+        {
+          "line": 78,
+          "before": "",
+          "after": "\n.dobby-offline-settings { display: grid; gap: .65rem; min-width: 0; }\n.dobby-offline-settings h2 { font: 700 1.2rem/1.25 Literata, Georgia, serif; color: #f6d291; }\n.dobby-offline-settings progress { width: 100%; accent-color: #f3c56d; }\n.dobby-offline-settings [data-offline-control], [data-offline-action] { max-width: 100%; white-space: normal; }\n.dobby-offline-badge { display: inline-block; color: #ffe4a1; font-size: .83rem; }\n.dobby-offline-badge[hidden] { display: none; }\n"
+        }
+      ]
+    },
+    "essai-stitch-v7/cuisine.js": {
+      "reason": "Navigation TM5 canonique et raccordements Grimoire de la finalisation familiale.",
+      "beforeSha256": "1c3ccd252f986edcbc848405e28c201d2c15947e2d0e9309f1d5af24e8dec3b7",
+      "afterSha256": "772386ba343942057785b281adefa35a0c63348b73d1f7581c1c5bb8231e2a9a",
+      "patches": [
+        {
+          "line": 4,
+          "before": "",
+          "after": "  const offlineModule = new URL('recipe-offline.mjs', document.currentScript.src);\n  const offlineReady = import(offlineModule).then(({ installRecipeOffline }) => {\n    const api = installRecipeOffline(E, { redraw: () => { if (ready) void refresh().catch(console.error); } });\n    window.DobbyRecipeOffline = api;\n    return api;\n  }).catch(error => { console.error('Grimoire hors ligne', error); return null; });\n  window.DobbyRecipeOfflineReady = offlineReady;\n"
+        },
+        {
+          "line": 151,
+          "before": "    text(card.querySelector('h4,h3'), recipe?.name || 'Aucun dîner prévu');\n    const desc = card.querySelector('.p-space-md > div > p'); text(desc, recipe ? `${durationLabel(recipe)} · ${E.evaluate('return countLabel(p.meal);', { meal })}` : 'Choisissez un repas dans le planning du foyer.');\n",
+          "after": "    text(card.querySelector('h4,h3'), recipe?.name || (meal ? 'Recette indisponible sur cet appareil' : 'Aucun dîner prévu'));\n    const desc = card.querySelector('.p-space-md > div > p'); text(desc, recipe ? `${durationLabel(recipe)} · ${E.evaluate('return countLabel(p.meal);', { meal })}` : meal ? 'Reconnectez-vous pour retrouver la recette du dîner programmé.' : 'Choisissez un repas dans le planning du foyer.');\n"
+        },
+        {
+          "line": 175,
+          "before": "        text(row.querySelector('.uppercase'), date); text(row.querySelector('p'), r?.name || 'Repas à prévoir');\n",
+          "after": "        text(row.querySelector('.uppercase'), date); text(row.querySelector('p'), r?.name || (record ? 'Recette indisponible sur cet appareil' : 'Repas à prévoir'));\n"
+        },
+        {
+          "line": 251,
+          "before": "",
+          "after": "    window.DobbyRecipeOffline?.mountRecipe(content, recipe, { action: ui.filter === 'fav' });\n"
+        },
+        {
+          "line": 272,
+          "before": "",
+          "after": "    if(!navigator.onLine&&window.DobbyRecipeOffline&&!$('[data-offline-shelf]')){\n      const message=document.createElement('p');message.className='cu-help';message.dataset.offlineShelf='';\n      message.textContent='Hors ligne. Seules les recettes disponibles sur cet appareil s’affichent.';\n      $('[data-e073-recipes-title]')?.after(message);\n    }\n"
+        },
+        {
+          "line": 356,
+          "before": "",
+          "after": "    await (await offlineReady)?.restore();\n"
+        },
+        {
+          "line": 377,
+          "before": "    if(view==='recipe'&&!access.restricted)window.DobbyArchivesUI?.recipe(data.recipes.find(r=>r.id===ui.recipe),document.querySelector('main'));if(['taverne','recipes'].includes(view))ingredientEntry(view);mountTaverneTabs(view);gateSharedControls();shell();app.showVerification(false);window.DobbyChrome?.mount();window.DobbyCuisineE074?.mountTimers();\n    for(const control of $$('main button,#cu-supplement button'))if(!control.dataset.cuAction && control.type!=='submit' && !control.closest('.cu-matching')) {control.disabled=true;control.title='Commande décorative de la maquette, sans action métier disponible.';}\n",
+          "after": "    if(view==='recipe'){\n      const recipe=data.recipes.find(r=>r.id===ui.recipe),host=document.querySelector('main');\n      window.DobbyRecipeOffline?.mountRecipe(host,recipe);\n      if(window.DobbyRecipeOffline?.canCook(recipe?.id)){\n        const control=document.createElement('button');control.type='button';control.className='cu-button';control.textContent='Cuisiner hors ligne';\n        bind(control,'cook',{id:recipe.id,method:ui.method,portions:ui.servings});host.append(control);\n      }\n      if(!access.restricted&&!recipe?.offlineCopy)window.DobbyArchivesUI?.recipe(recipe,host);\n    }\n    if(['taverne','recipes'].includes(view))ingredientEntry(view);mountTaverneTabs(view);gateSharedControls();shell();app.showVerification(false);window.DobbyChrome?.mount();window.DobbyCuisineE074?.mountTimers();\n    for(const control of $$('main button,#cu-supplement button'))if(!control.dataset.cuAction && control.type!=='submit' && !control.closest('.cu-matching,[data-offline-control]')) {control.disabled=true;control.title='Commande décorative de la maquette, sans action métier disponible.';}\n"
+        },
+        {
+          "line": 390,
+          "before": "",
+          "after": "    window.DobbyRecipeOffline?.schedule();\n"
+        },
+        {
+          "line": 394,
+          "before": "",
+          "after": "    await (await offlineReady)?.restore();\n"
+        },
+        {
+          "line": 400,
+          "before": "    if(!routes.includes(view))return false;const tmAlias=view==='tm5';if(tmAlias){view='recipe';if(!history)window.history.replaceState({cuisine:view},'','#recipe');}\n",
+          "after": "    if(!routes.includes(view))return false;const tmAlias=view==='tm5';if(tmAlias)view='recipe';\n"
+        },
+        {
+          "line": 411,
+          "before": "      else if(view==='cook'&&['classic','tm5'].includes(values.method))ui.method=values.method;\n",
+          "after": "      else if(['recipe','cook'].includes(view)&&['classic','tm5'].includes(values.method))ui.method=values.method;\n"
+        },
+        {
+          "line": 417,
+          "before": "        if(!(access.restricted?catalogue.catalogueRecipes:catalogue.recipes).some(r=>r.id===ui.recipe)){ui.recipe=null;notice('Cette recette n’est plus disponible dans votre grimoire.',true);return open('recipes',{},history);}\n",
+          "after": "        if(!(access.restricted?catalogue.catalogueRecipes:catalogue.recipes).some(r=>r.id===ui.recipe)){\n          ui.recipe=null;\n          if(tmAlias&&!history)window.history.replaceState({cuisine:'recipes'},'','#recipes');\n          await open('recipes',{},history);\n          notice(navigator.onLine?'Cette recette n’est plus disponible dans votre grimoire.':'Cette recette n’est pas disponible hors ligne sur cet appareil.',true);\n          return false;\n        }\n"
+        },
+        {
+          "line": 430,
+          "before": "      if(history){const params=new URLSearchParams();if(ui.recipe&&['recipe','cook','tm5'].includes(view)){params.set('id',ui.recipe);const context=view==='cook'?ui.cookMeal:ui.recipeMealContext;if(context){params.set('date',context.date);params.set('slot',context.slot);params.set('component',context.component||'main');}}window.history.pushState({cuisine:view},'', '#'+view+(params.size?'?'+params:''));}\n",
+          "after": "      if(history||tmAlias){\n        const params=new URLSearchParams();\n        if(ui.recipe&&['recipe','cook'].includes(view)){\n          params.set('id',ui.recipe);\n          if(tmAlias||['classic','tm5'].includes(values.method))params.set('method',tmAlias?'tm5':values.method);\n          const context=view==='cook'?ui.cookMeal:ui.recipeMealContext;\n          if(context){params.set('date',context.date);params.set('slot',context.slot);params.set('component',context.component||'main');}\n        }\n        window.history[history?'pushState':'replaceState']({cuisine:view},'', '#'+view+(params.size?'?'+params:''));\n      }\n"
+        },
+        {
+          "line": 456,
+          "before": "  const sharedMutation=action=>/^(pick|new-recipe|manual-recipe|favorite|plan-recipe|save-meal|cooked|move-meal|cancel-meal|save-recipe|save-tm|batch-commit|edit-recipe)$|^e07p01-(cook|cook-component|dessert|dessert-reuse|dessert-allocate|advance|advance-start|portions|move|prepared|cancel|confirm-move)$|^p01-save$|^e074-(plan|plan-confirm|plan-slot|plan-shift|remove|remove-confirm|restore|add-tm-step|cook-next)$|^e073-import-(commit|confirm)$/.test(action);\n",
+          "after": "  const sharedMutation=action=>{\n    if(action==='e074-cook-next'&&E.offlineCookingActive())return false;\n    return /^(pick|new-recipe|manual-recipe|favorite|plan-recipe|save-meal|cooked|move-meal|cancel-meal|save-recipe|save-tm|batch-commit|edit-recipe)$|^e07p01-(cook|cook-component|dessert|dessert-reuse|dessert-allocate|advance|advance-start|portions|move|prepared|cancel|confirm-move)$|^p01-save$|^e074-(plan|plan-confirm|plan-slot|plan-shift|remove|remove-confirm|restore|add-tm-step|cook-next)$|^e073-import-(commit|confirm)$/.test(action);\n  };\n"
+        },
+        {
+          "line": 504,
+          "before": "    if(action==='favorite'){const id=el.dataset.id||ui.recipe,recipe=data.recipes.find(r=>r.id===id);if(!recipe)return;if(recipe.fav&&!window.confirm('Retirer « '+recipe.name+' » des favoris ? La recette sera conservée.'))return;E.favorite(id);await render();notice(recipe.fav?'Recette retirée des favoris.':'Recette ajoutée aux favoris.');return;}\n",
+          "after": "    if(action==='favorite'){const id=el.dataset.id||ui.recipe,recipe=data.recipes.find(r=>r.id===id);if(!recipe)return;if(recipe.offlineCopy&&!recipe.catalogue){notice('Reconnectez-vous pour modifier ce favori.',true);return;}if(recipe.fav&&!window.confirm('Retirer « '+recipe.name+' » des favoris ? La recette sera conservée.'))return;E.favorite(id);await render();notice(recipe.fav?'Recette retirée des favoris.':'Recette ajoutée aux favoris.');return;}\n"
+        },
+        {
+          "line": 517,
+          "before": "    const [view,query]=location.hash.slice(1).split('?'),params=new URLSearchParams(query||''),slot=params.get('slot');\n    return {view:routes.includes(view)?view:'taverne',id:params.get('id'),date:params.get('date')||undefined,slot:['midi','soir'].includes(slot)?slot:undefined,component:params.get('component')||undefined};\n",
+          "after": "    const [view,query]=location.hash.slice(1).split('?'),params=new URLSearchParams(query||''),slot=params.get('slot'),method=params.get('method');\n    return {view:routes.includes(view)?view:'taverne',id:params.get('id'),date:params.get('date')||undefined,slot:['midi','soir'].includes(slot)?slot:undefined,component:params.get('component')||undefined,method:['classic','tm5'].includes(method)?method:undefined};\n"
+        },
+        {
+          "line": 532,
+          "before": "",
+          "after": "      if(event.target.closest('[data-offline-control]'))return;\n"
+        },
+        {
+          "line": 548,
+          "before": "    window.addEventListener('popstate',()=>{const route=parseHash();open(route.view,{id:route.id,date:route.date,slot:route.slot,component:route.component},false).catch(error=>{console.error(error);notice(error.message,true);});});\n    const route=parseHash();await open(route.view,{id:route.id,date:route.date,slot:route.slot,component:route.component},false);ready=true;\n",
+          "after": "    window.addEventListener('popstate',()=>{const route=parseHash();open(route.view,route,false).catch(error=>{console.error(error);notice(error.message,true);});});\n    await (await offlineReady)?.start();\n    const route=parseHash();await open(route.view,route,false);ready=true;\n"
+        }
+      ]
+    },
+    "essai-stitch-v7/family-register.js": {
+      "reason": "Libellé accessible Notes du foyer.",
+      "beforeSha256": "fd6d66fe2909011c2aa46ac47644534225612220e0f4dbdded12f15a7a3b405e",
+      "afterSha256": "41a5678cd479a687402c978e8c25ac6f9b5bed39bcec32307711ffb952149e1a",
+      "patches": [
+        {
+          "line": 70,
+          "before": "  const container=memoNode('section',undefined,'fam-review-memo-list');container.dataset.rgMemos='true';container.setAttribute('aria-label','Mémos du foyer');context.main.append(container);\n",
+          "after": "  const container=memoNode('section',undefined,'fam-review-memo-list');container.dataset.rgMemos='true';container.setAttribute('aria-label','Notes du foyer');context.main.append(container);\n"
+        }
+      ]
+    },
+    "essai-stitch-v7/pwa-install.css": {
+      "reason": "Changement de source dans le périmètre de finalisation avant recette familiale.",
+      "beforeSha256": "100f1080928faf09fd42d929a0570b33b5ad9c63f771b536c54d58f8700aca2b",
+      "afterSha256": "945774f02c36708e3708e718dcc901421c57f6f0d5c13d8e5a22af794f8afd25",
+      "patches": [
+        {
+          "line": 47,
+          "before": "",
+          "after": "}\n\n.dobby-pwa-dialog .dobby-pwa-step {\n  display: flex;\n  align-items: flex-start;\n  gap: 8px;\n}\n\n.dobby-pwa-step .material-symbols-outlined {\n  flex: 0 0 24px;\n  color: #f9bb5f;\n}\n\n.dobby-pwa-install-control [hidden],\n.dobby-settings-offline[hidden] {\n  display: none !important;\n}\n\n.dobby-settings-device :is(a, button) {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: fit-content;\n  text-decoration: none;\n"
+        }
+      ]
+    },
+    "essai-stitch-v7/pwa-install.js": {
+      "reason": "Changement de source dans le périmètre de finalisation avant recette familiale.",
+      "beforeSha256": "ce6c61ad2f52924af2f7d21dddb5e4d233cc2e277466cea5b2008f717ece4e86",
+      "afterSha256": "49b07670512bb39615681eca6b1b1c136bfe9db4956b246708f6ac6ba4223d2d",
+      "patches": [
+        {
+          "line": 7,
+          "before": "",
+          "after": "  const discoveryURL = 'https://dobby-decouverte.dobby-famille.workers.dev/';\n"
+        },
+        {
+          "line": 13,
+          "before": "",
+          "after": "  let helpTrigger;\n"
+        },
+        {
+          "line": 25,
+          "before": "    syncMenu();\n",
+          "after": "    syncEntryPoints();\n"
+        },
+        {
+          "line": 49,
+          "before": "      ...(!safari ? ['Ouvrez DOBBY dans Safari.'] : []),\n      'Touchez « Partager » dans la barre d’outils ou dans le menu « Plus » de Safari.',\n      'Choisissez « Sur l’écran d’accueil ». Au besoin, ouvrez « En voir plus » ou « Modifier les actions ».',\n      'Activez « Ouvrir comme app web » si l’option apparaît, puis touchez « Ajouter ».',\n",
+          "after": "      ...(!safari ? [{ icon:'explore', text:'Ouvrez DOBBY dans Safari.' }] : []),\n      { icon:'ios_share', text:'Touchez « Partager » dans la barre d’outils ou dans le menu « Plus » de Safari.' },\n      { icon:'add_box', text:'Choisissez « Sur l’écran d’accueil ». Au besoin, ouvrez « En voir plus » ou « Modifier les actions ».' },\n      { icon:'open_in_browser', text:'Activez « Ouvrir comme app web » si l’option apparaît, puis touchez « Ajouter ».' },\n"
+        },
+        {
+          "line": 72,
+          "before": "  function showHelp() {\n    if (standalone() || !installButton?.isConnected) return;\n",
+          "after": "  function showHelp(trigger) {\n    if (standalone() || !trigger?.isConnected) return;\n    helpTrigger = trigger;\n"
+        },
+        {
+          "line": 82,
+          "before": "      steps.append(...installSteps().map(step => element('li', step)));\n",
+          "after": "      steps.append(...installSteps().map(step => {\n        if (typeof step === 'string') return element('li', step);\n        const row = element('li', '', 'dobby-pwa-step');\n        const icon = element('span', step.icon, 'material-symbols-outlined');\n        icon.setAttribute('aria-hidden', 'true');\n        row.append(icon, element('span', step.text));\n        return row;\n      }));\n"
+        },
+        {
+          "line": 94,
+          "before": "        if (installButton?.isConnected) installButton.focus({ preventScroll: true });\n",
+          "after": "        if (helpTrigger?.isConnected) helpTrigger.focus({ preventScroll: true });\n"
+        },
+        {
+          "line": 102,
+          "before": "  async function startInstall() {\n",
+          "after": "  async function startInstall(trigger) {\n"
+        },
+        {
+          "line": 106,
+          "before": "      showHelp();\n",
+          "after": "      showHelp(trigger);\n"
+        },
+        {
+          "line": 116,
+          "before": "      showHelp();\n",
+          "after": "      showHelp(trigger);\n"
+        },
+        {
+          "line": 122,
+          "before": "  function syncMenu() {\n",
+          "after": "  function installControl(label = 'Installer DOBBY', className = 'dobby-pwa-secondary') {\n    const container = element('div', '', 'dobby-pwa-install-control');\n    container.dataset.dobbyInstallControl = '';\n    const action = button(label, className);\n    action.setAttribute('aria-haspopup', 'dialog');\n    action.addEventListener('click', () => startInstall(action));\n    const state = element('p', 'DOBBY est déjà installé sur cet appareil.', 'dobby-pwa-installed');\n    state.setAttribute('role', 'status');\n    action.hidden = standalone();\n    state.hidden = !action.hidden;\n    container.append(action, state);\n    return container;\n  }\n\n  function discoveryLink(from, className = 'dobby-pwa-secondary') {\n    const link = element('a', 'Découvrir DOBBY', className);\n    const url = new URL(discoveryURL);\n    url.searchParams.set('from', from === 'settings' ? 'settings' : 'welcome');\n    link.href = url.href;\n    return link;\n  }\n\n  let offlineHost;\n  let disposeOffline;\n  function syncSettings() {\n    const body = document.body;\n    const settings = body?.dataset.familyView === 'settings' && body.querySelector(':scope > main.rg-settings-page');\n    if (offlineHost && (!settings || !settings.contains(offlineHost))) {\n      disposeOffline?.();\n      disposeOffline = undefined;\n      offlineHost = undefined;\n    }\n    if (!settings || settings.querySelector('[data-dobby-settings-device]')) return;\n    const panel = element('section', '', 'rg-settings-panel dobby-settings-device');\n    panel.dataset.dobbySettingsDevice = '';\n    panel.append(element('h2', 'Découverte et installation'), discoveryLink('settings'), installControl());\n    settings.append(panel);\n    if (!window.DobbyRecipeOfflineReady) return;\n    const host = element('section', '', 'rg-settings-panel dobby-settings-offline');\n    host.hidden = true;\n    offlineHost = host;\n    settings.append(host);\n    window.DobbyRecipeOfflineReady.then(api => {\n      if (host !== offlineHost || !host.isConnected || typeof api?.mountSettings !== 'function') return;\n      disposeOffline = api.mountSettings(host);\n      host.hidden = false;\n    }).catch(() => {\n      if (host !== offlineHost || !host.isConnected) return;\n      host.append(element('p', 'Les téléchargements ne sont pas disponibles sur cet appareil.'));\n      host.hidden = false;\n    });\n  }\n\n  function syncEntryPoints() {\n    for (const container of document.querySelectorAll('[data-dobby-install-control]')) {\n      container.firstElementChild.hidden = standalone();\n      container.lastElementChild.hidden = !standalone();\n    }\n    syncSettings();\n"
+        },
+        {
+          "line": 185,
+          "before": "      if (help?.open) help.close();\n",
+          "after": "      if (help?.open && (standalone() || !helpTrigger?.isConnected)) help.close();\n"
+        },
+        {
+          "line": 195,
+          "before": "      installButton.addEventListener('click', startInstall);\n",
+          "after": "      installButton.addEventListener('click', () => startInstall(installButton));\n"
+        },
+        {
+          "line": 315,
+          "before": "      new MutationObserver(syncMenu).observe(document.body, {\n",
+          "after": "      new MutationObserver(records => {\n        if (records.some(record => record.target === document.body || record.target.matches?.('main'))) syncEntryPoints();\n      }).observe(document.body, {\n"
+        },
+        {
+          "line": 319,
+          "before": "",
+          "after": "        subtree: true,\n"
+        },
+        {
+          "line": 323,
+          "before": "      displayMode.addEventListener('change', syncMenu);\n      syncMenu();\n",
+          "after": "      displayMode.addEventListener('change', syncEntryPoints);\n      syncEntryPoints();\n"
+        },
+        {
+          "line": 329,
+          "before": "",
+          "after": "  window.DobbyPWA = Object.freeze({discoveryLink, installControl});\n"
+        }
+      ]
+    },
+    "essai-stitch-v7/pwa-shell.js": {
+      "reason": "Changement de source dans le périmètre de finalisation avant recette familiale.",
+      "beforeSha256": "53b42d3173897103877abd3f8b3f63cde08b1b7bfd639b359d25f5c4a57a5f4e",
+      "afterSha256": "a7675837665db3cdb55827c2e5a561579bf612f748f5880aac05ab2f26cbe509",
+      "patches": [
+        {
+          "line": 34,
+          "before": "    'recipe-import.js', 'recipe-import.css', 'recipe-import-format.mjs', 'recipe-import-zip.mjs', 'recipe-media.mjs',\n",
+          "after": "    'recipe-import.js', 'recipe-import.css', 'recipe-import-format.mjs', 'recipe-import-zip.mjs', 'recipe-media.mjs', 'recipe-offline.mjs',\n"
+        }
+      ]
+    },
+    "essai-stitch-v7/recipe-import.js": {
+      "reason": "Changement de source dans le périmètre de finalisation avant recette familiale.",
+      "beforeSha256": "556873589a3b245952642152fe96eb7b22fc09ca6a603e36d2a604fe4894440b",
+      "afterSha256": "4926c24ffa521aae060c73f169277c5ad75a376db292e823f30687212794ea8a",
+      "patches": [
+        {
+          "line": 70,
+          "before": "    const cover=await urlFor(recipe.localMedia);\n",
+          "after": "    const stored = !navigator.onLine && await window.DobbyRecipeOffline?.image(recipe.id, recipe.catalogue ? recipe.image : recipe.localMedia);\n    const cover=stored || await urlFor(recipe.localMedia);\n"
+        },
+        {
+          "line": 81,
+          "before": "     const url=recipe.catalogue&&ref.url?ref.url:await urlFor(ref);\n",
+          "after": "     const saved = !navigator.onLine && await window.DobbyRecipeOffline?.image(recipe.id, ref);\n     const url=saved || (recipe.catalogue&&ref.url?ref.url:await urlFor(ref));\n"
+        }
+      ]
+    },
+    "essai-stitch-v7/tools-register.js": {
+      "reason": "Raccordements Paramètres et Menu de la finalisation familiale.",
+      "beforeSha256": "9d84a0b6e129cee027569d4df5acdf19399c74ad85c5019330f09b2b06f8a973",
+      "afterSha256": "66012050b4c5893776b4d64dfce600449f2ce7e1984f1e43daf828cd581a0389",
+      "patches": [
+        {
+          "line": 133,
+          "before": "",
+          "after": "  const recovery=el('section','','rg-settings-recovery');\n  recovery.hidden=true;\n  c.main.append(recovery);\n  window.DobbyShoppingUI?.mountSettings(recovery,{contextual:true});\n"
+        }
+      ]
+    },
+    "pwa-sw.js": {
+      "reason": "Changement de source dans le périmètre de finalisation avant recette familiale.",
+      "beforeSha256": "4ce22de862603a77aa52668268b21822ceb3aef7e35ada9ea1742df735806aad",
+      "afterSha256": "45d26c6e20a8a114b6808a2d69234458e7c8efc3ac711ba194d4713e021953a0",
+      "patches": [
+        {
+          "line": 5,
+          "before": "const VERSION = 'b6d1a153906b027505c7378e';\n",
+          "after": "const VERSION = '8a58686e3d6ea3fce50e4ab2';\n"
+        }
+      ]
+    }
+  }
+}

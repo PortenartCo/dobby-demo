@@ -15,6 +15,8 @@ La version applicative et la démo utilisent deux origines. `dobby.dobby-famille
 
 L’origine Découverte reçoit seulement le paquet synthétique construit par le générateur de la PR #53. Le lancement se fait depuis l’accueil ou les Paramètres avec une indication d’origine d’entrée `welcome` ou `settings`. Le retour vaut uniquement pour l’origine familiale inscrite à la construction. Conserver les deux manifestes d’isolation, le reçu du rejeu avec foyer témoin et les captures Parent et Enfant. Vérifier l’accès direct à la démo et sa sortie depuis le lien d’accueil.
 
+Pour préparer l’origine de découverte, copier `scripts/cloudflare/wrangler-discovery.jsonc` et `scripts/review/discovery-worker.mjs` à côté du répertoire `assets` produit avec la commande [du guide Découverte](../demo-rejouable/DECOUVERTE.md). Exécuter d’abord le mode à blanc avec cette configuration. Vérifier ensuite que la racine et les écrans portent la politique de contenu attendue et que le Worker refuse une méthode écrivant des données ou l’installation d’un service worker.
+
 ## Recette familiale unique
 
 À l’issue de la livraison technique, utiliser les appareils réels et des espaces de navigation propres. Vérifier d’abord la découverte et l’installation, puis les deux nouvelles inscriptions, confirmations et récupérations depuis les navigateurs d’origine. Après la création du foyer, rattacher le second parent par invitation native et contrôler un document et un WebP de recette relus par les deux parents. Tester un repas et ses courses hors ligne puis au retour réseau.

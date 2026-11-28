@@ -32,7 +32,7 @@ const DOBBY_V7_SHELL = [
     'onboarding.js', 'onboarding.css', 'onboarding-engine.js', 'onboarding-route-data.js',
     'onboarding-drafts.mjs', 'onboarding-scoring.mjs', 'data/onboarding-scoring-v1.json',
     'preparations.js', 'preparations.css',
-    'recipe-import.js', 'recipe-import.css', 'recipe-import-format.mjs', 'recipe-import-zip.mjs', 'recipe-media.mjs',
+    'recipe-import.js', 'recipe-import.css', 'recipe-import-format.mjs', 'recipe-import-zip.mjs', 'recipe-media.mjs', 'recipe-offline.mjs',
     'register.js', 'register.css', 'register-route-data.js',
     'ritual.js', 'ritual.css', 'ritual-effects.js', 'tools-register.js',
     'assets/audio/confirm.wav', 'assets/audio/reward.wav', 'assets/audio/transition.wav',
