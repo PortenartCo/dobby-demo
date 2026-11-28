@@ -283,7 +283,7 @@
     "essai-stitch-v7/cuisine.js": {
       "reason": "Navigation TM5 canonique et raccordements Grimoire de la finalisation familiale.",
       "beforeSha256": "1c3ccd252f986edcbc848405e28c201d2c15947e2d0e9309f1d5af24e8dec3b7",
-      "afterSha256": "772386ba343942057785b281adefa35a0c63348b73d1f7581c1c5bb8231e2a9a",
+      "afterSha256": "31bd2144366dd83466013c77b14e0da89b8daf48a8cc5c34810f85f907e8f27d",
       "patches": [
         {
           "line": 4,
@@ -351,27 +351,27 @@
           "after": "      if(history||tmAlias){\n        const params=new URLSearchParams();\n        if(ui.recipe&&['recipe','cook'].includes(view)){\n          params.set('id',ui.recipe);\n          if(tmAlias||['classic','tm5'].includes(values.method))params.set('method',tmAlias?'tm5':values.method);\n          const context=view==='cook'?ui.cookMeal:ui.recipeMealContext;\n          if(context){params.set('date',context.date);params.set('slot',context.slot);params.set('component',context.component||'main');}\n        }\n        window.history[history?'pushState':'replaceState']({cuisine:view},'', '#'+view+(params.size?'?'+params:''));\n      }\n"
         },
         {
-          "line": 456,
-          "before": "  const sharedMutation=action=>/^(pick|new-recipe|manual-recipe|favorite|plan-recipe|save-meal|cooked|move-meal|cancel-meal|save-recipe|save-tm|batch-commit|edit-recipe)$|^e07p01-(cook|cook-component|dessert|dessert-reuse|dessert-allocate|advance|advance-start|portions|move|prepared|cancel|confirm-move)$|^p01-save$|^e074-(plan|plan-confirm|plan-slot|plan-shift|remove|remove-confirm|restore|add-tm-step|cook-next)$|^e073-import-(commit|confirm)$/.test(action);\n",
-          "after": "  const sharedMutation=action=>{\n    if(action==='e074-cook-next'&&E.offlineCookingActive())return false;\n    return /^(pick|new-recipe|manual-recipe|favorite|plan-recipe|save-meal|cooked|move-meal|cancel-meal|save-recipe|save-tm|batch-commit|edit-recipe)$|^e07p01-(cook|cook-component|dessert|dessert-reuse|dessert-allocate|advance|advance-start|portions|move|prepared|cancel|confirm-move)$|^p01-save$|^e074-(plan|plan-confirm|plan-slot|plan-shift|remove|remove-confirm|restore|add-tm-step|cook-next)$|^e073-import-(commit|confirm)$/.test(action);\n  };\n"
+          "line": 455,
+          "before": "  async function refresh() {if(!ready||interactions)return;interactions++;try{const access=childAccess();if((!access.restricted||access.active)&&ui.view.startsWith('shop')&&E.read().state.page!=='shop')E.page('shop');await render();}finally{releaseInteraction();}}\n  const sharedMutation=action=>/^(pick|new-recipe|manual-recipe|favorite|plan-recipe|save-meal|cooked|move-meal|cancel-meal|save-recipe|save-tm|batch-commit|edit-recipe)$|^e07p01-(cook|cook-component|dessert|dessert-reuse|dessert-allocate|advance|advance-start|portions|move|prepared|cancel|confirm-move)$|^p01-save$|^e074-(plan|plan-confirm|plan-slot|plan-shift|remove|remove-confirm|restore|add-tm-step|cook-next)$|^e073-import-(commit|confirm)$/.test(action);\n",
+          "after": "  async function refresh() {\n    // The editor owns its live draft. Saving still checks the native edit snapshot.\n    if(!ready||interactions||['recipe-add','recipe-add-1'].includes(ui.view))return;\n    interactions++;\n    try{\n      const access=childAccess();\n      if((!access.restricted||access.active)&&ui.view.startsWith('shop')&&E.read().state.page!=='shop')E.page('shop');\n      await render();\n    }finally{releaseInteraction();}\n  }\n  const sharedMutation=action=>{\n    if(action==='e074-cook-next'&&E.offlineCookingActive())return false;\n    return /^(pick|new-recipe|manual-recipe|favorite|plan-recipe|save-meal|cooked|move-meal|cancel-meal|save-recipe|save-tm|batch-commit|edit-recipe)$|^e07p01-(cook|cook-component|dessert|dessert-reuse|dessert-allocate|advance|advance-start|portions|move|prepared|cancel|confirm-move)$|^p01-save$|^e074-(plan|plan-confirm|plan-slot|plan-shift|remove|remove-confirm|restore|add-tm-step|cook-next)$|^e073-import-(commit|confirm)$/.test(action);\n  };\n"
         },
         {
-          "line": 504,
+          "line": 513,
           "before": "    if(action==='favorite'){const id=el.dataset.id||ui.recipe,recipe=data.recipes.find(r=>r.id===id);if(!recipe)return;if(recipe.fav&&!window.confirm('Retirer « '+recipe.name+' » des favoris ? La recette sera conservée.'))return;E.favorite(id);await render();notice(recipe.fav?'Recette retirée des favoris.':'Recette ajoutée aux favoris.');return;}\n",
           "after": "    if(action==='favorite'){const id=el.dataset.id||ui.recipe,recipe=data.recipes.find(r=>r.id===id);if(!recipe)return;if(recipe.offlineCopy&&!recipe.catalogue){notice('Reconnectez-vous pour modifier ce favori.',true);return;}if(recipe.fav&&!window.confirm('Retirer « '+recipe.name+' » des favoris ? La recette sera conservée.'))return;E.favorite(id);await render();notice(recipe.fav?'Recette retirée des favoris.':'Recette ajoutée aux favoris.');return;}\n"
         },
         {
-          "line": 517,
+          "line": 526,
           "before": "    const [view,query]=location.hash.slice(1).split('?'),params=new URLSearchParams(query||''),slot=params.get('slot');\n    return {view:routes.includes(view)?view:'taverne',id:params.get('id'),date:params.get('date')||undefined,slot:['midi','soir'].includes(slot)?slot:undefined,component:params.get('component')||undefined};\n",
           "after": "    const [view,query]=location.hash.slice(1).split('?'),params=new URLSearchParams(query||''),slot=params.get('slot'),method=params.get('method');\n    return {view:routes.includes(view)?view:'taverne',id:params.get('id'),date:params.get('date')||undefined,slot:['midi','soir'].includes(slot)?slot:undefined,component:params.get('component')||undefined,method:['classic','tm5'].includes(method)?method:undefined};\n"
         },
         {
-          "line": 532,
+          "line": 541,
           "before": "",
           "after": "      if(event.target.closest('[data-offline-control]'))return;\n"
         },
         {
-          "line": 548,
+          "line": 557,
           "before": "    window.addEventListener('popstate',()=>{const route=parseHash();open(route.view,{id:route.id,date:route.date,slot:route.slot,component:route.component},false).catch(error=>{console.error(error);notice(error.message,true);});});\n    const route=parseHash();await open(route.view,{id:route.id,date:route.date,slot:route.slot,component:route.component},false);ready=true;\n",
           "after": "    window.addEventListener('popstate',()=>{const route=parseHash();open(route.view,route,false).catch(error=>{console.error(error);notice(error.message,true);});});\n    await (await offlineReady)?.start();\n    const route=parseHash();await open(route.view,route,false);ready=true;\n"
         }
@@ -537,12 +537,12 @@
     "pwa-sw.js": {
       "reason": "Changement de source dans le périmètre de finalisation avant recette familiale.",
       "beforeSha256": "4ce22de862603a77aa52668268b21822ceb3aef7e35ada9ea1742df735806aad",
-      "afterSha256": "3bc4e7ecb6c9493b24d5a04dba9714d68ad50301693c57d500acba23f52d45a6",
+      "afterSha256": "3a7bdaddb1afab7f3810dc9c0444ba4e8b77970c2534947569f3dc17ba5d3525",
       "patches": [
         {
           "line": 5,
           "before": "const VERSION = 'b6d1a153906b027505c7378e';\n",
-          "after": "const VERSION = '88b5842a69dfe4e31af7a77f';\n"
+          "after": "const VERSION = 'c4a08f9003b65a71208b9db1';\n"
         }
       ]
     },
