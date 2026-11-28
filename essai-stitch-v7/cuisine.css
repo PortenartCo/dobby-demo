@@ -76,3 +76,10 @@ body.cu-active .cu-cook-scene { transform: scale(2); transform-origin: 50% 65%; 
 @media (min-width: 400px) {
   .cu-matching-fields,.cu-matching-actions { grid-template-columns: repeat(2,minmax(0,1fr)); }
 }
+
+.dobby-offline-settings { display: grid; gap: .65rem; min-width: 0; }
+.dobby-offline-settings h2 { font: 700 1.2rem/1.25 Literata, Georgia, serif; color: #f6d291; }
+.dobby-offline-settings progress { width: 100%; accent-color: #f3c56d; }
+.dobby-offline-settings [data-offline-control], [data-offline-action] { max-width: 100%; white-space: normal; }
+.dobby-offline-badge { display: inline-block; color: #ffe4a1; font-size: .83rem; }
+.dobby-offline-badge[hidden] { display: none; }

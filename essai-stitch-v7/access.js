@@ -336,6 +336,9 @@ window.DobbyAccess = (() => {
     const form=el('form','','access-form'),password=field(form,'Nouveau mot de passe','password',{type:'password',required:true,maxLength:4096,autocomplete:'new-password'}),confirm=field(form,'Confirmer le mot de passe','confirmation',{type:'password',required:true,maxLength:4096,autocomplete:'new-password'});
     submit(form,'Enregistrer mon mot de passe',async()=>{if(password.value!==confirm.value){confirm.setCustomValidity('Les mots de passe doivent être identiques.');status('Les mots de passe doivent être identiques.',true);return;}await account().updatePassword(password.value);recovery=false;await api().putMeta(recoveryKey,null);await next();});const clearMismatch=()=>confirm.setCustomValidity('');confirm.addEventListener('input',clearMismatch);password.addEventListener('input',clearMismatch);copy.append(form);
   }
+  async function offlineGrimoireAvailable() {
+    return navigator.onLine === false && (await (await window.DobbyRecipeOfflineReady)?.canOpen()) === true;
+  }
   function unavailable() {
     if(state().reason==='child_access_suspended'){
       const copy=shell('Accès suspendu','Un parent du foyer a suspendu cet accès. Votre fiche et son historique sont conservés.');
@@ -344,13 +347,24 @@ window.DobbyAccess = (() => {
     }
     const copy=shell('Le foyer n’est pas encore accessible','Votre accès n’a pas pu être confirmé. Vos données existantes sont conservées.');
     copy.append(button('Réessayer',async()=>{await account().refresh();await next();}),button('Revenir à la connexion',()=>go('access-auth',{mode:'login'}),true));
+    void offlineGrimoireAvailable().then(available=>{
+      if(available&&copy.isConnected)copy.prepend(button('Ouvrir le Grimoire hors ligne',async()=>{
+        if(await offlineGrimoireAvailable())location.href='./index.html#recipes';
+      }));
+    }).catch(()=>{});
   }
   function render(value) {
     context=value;
     if(context.ui.view==='access'){
       const current=state();const initial=!current.authenticated&&current.phase==='unavailable'?'access-welcome':null;
       const copy=shell('Ouverture de DOBBY','Votre foyer est en cours de vérification.');copy.setAttribute('aria-busy','true');
-      setTimeout(()=>{if(context!==value||context.ui.view!=='access')return;if(recovery)passwordRecovery();else if(callbackError)void go('access-auth',{mode:'login'});else if(initial)void go(initial);else void next().catch(error=>status(publicError(error),true));},0);return;
+      setTimeout(async()=>{if(context!==value||context.ui.view!=='access')return;if(recovery){passwordRecovery();return;}
+        const offline=await offlineGrimoireAvailable().catch(()=>false);
+        if(context!==value||context.ui.view!=='access')return;
+        if(offline&&!current.reason&&!invitationToken&&!callbackError)void go('access-unavailable');
+        else if(callbackError)void go('access-auth',{mode:'login'});
+        else if(initial)void go(initial);
+        else void next().catch(error=>status(publicError(error),true));},0);return;
     }
     if(recovery){passwordRecovery();return;}
     const renderer={'access-welcome':welcome,'access-auth':authentication,'access-profile':profile,'access-create':createHousehold,'access-join':invitationView,'access-confirmation':confirmation,'access-unavailable':unavailable}[context.ui.view];

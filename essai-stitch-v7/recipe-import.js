@@ -68,7 +68,8 @@ window.DobbyRecipeImport=(()=>{'use strict';
    E.evaluate("return st.cook?{method:st.cookMethod||'classic',index:st.cookStep||0}:null;"):null;
   await Promise.all(recipes.map(async recipe=>{
    if(!cooking){
-    const cover=await urlFor(recipe.localMedia);
+    const stored = !navigator.onLine && await window.DobbyRecipeOffline?.image(recipe.id, recipe.catalogue ? recipe.image : recipe.localMedia);
+    const cover=stored || await urlFor(recipe.localMedia);
     if(cover)recipe.image=cover;
    }
    if(!steps)return;
@@ -78,7 +79,8 @@ window.DobbyRecipeImport=(()=>{'use strict';
     if(cooking&&(cooking.method!==method||cooking.index!==detail.stepIndex))continue;
     const images=[];
     for(const ref of detail.images||[]){
-     const url=recipe.catalogue&&ref.url?ref.url:await urlFor(ref);
+     const saved = !navigator.onLine && await window.DobbyRecipeOffline?.image(recipe.id, ref);
+     const url=saved || (recipe.catalogue&&ref.url?ref.url:await urlFor(ref));
      if(url)images.push({...ref,url});
     }
     if(mediaScope(E)===scope)recipe.stepImages.push({method,stepIndex:detail.stepIndex,images});

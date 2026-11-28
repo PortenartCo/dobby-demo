@@ -2,6 +2,13 @@
 window.DobbyCuisine = (() => {
   'use strict';
   const E = window.DobbyCuisineEngine;
+  const offlineModule = new URL('recipe-offline.mjs', document.currentScript.src);
+  const offlineReady = import(offlineModule).then(({ installRecipeOffline }) => {
+    const api = installRecipeOffline(E, { redraw: () => { if (ready) void refresh().catch(console.error); } });
+    window.DobbyRecipeOffline = api;
+    return api;
+  }).catch(error => { console.error('Grimoire hors ligne', error); return null; });
+  window.DobbyRecipeOfflineReady = offlineReady;
   const routes = ['taverne','pick','recipes','ingredients','recipe','cook','tm5','recipe-add','recipe-add-1','recipe-entry','recipe-ai','batch','shop','shop-1','shop-final','shop-history'];
   const childAccess=()=>window.DobbyStitchV7.childAccess();
   const childActions=new Set(['home','family','account','menu','missions','back','dismiss','filter','servings','ingredients','steps','e073-week-select','e073-week-shift','e074-tab','e074-method','e074-modal-cancel','e074-festin-close','e07p01-cook','e07p01-cook-component','e07p01-close-move','e072-close','e072-cancel']);
@@ -142,8 +149,8 @@ window.DobbyCuisine = (() => {
     const card = festin?.querySelector('.overflow-hidden');
     if (!card) throw Error('Structure Stitch Taverne introuvable');
     if(recipe)card.dataset.cuRecipe=recipe.id;
-    text(card.querySelector('h4,h3'), recipe?.name || 'Aucun dîner prévu');
-    const desc = card.querySelector('.p-space-md > div > p'); text(desc, recipe ? `${durationLabel(recipe)} · ${E.evaluate('return countLabel(p.meal);', { meal })}` : 'Choisissez un repas dans le planning du foyer.');
+    text(card.querySelector('h4,h3'), recipe?.name || (meal ? 'Recette indisponible sur cet appareil' : 'Aucun dîner prévu'));
+    const desc = card.querySelector('.p-space-md > div > p'); text(desc, recipe ? `${durationLabel(recipe)} · ${E.evaluate('return countLabel(p.meal);', { meal })}` : meal ? 'Reconnectez-vous pour retrouver la recette du dîner programmé.' : 'Choisissez un repas dans le planning du foyer.');
     recipeVisual(card.querySelector('img'), recipe);
     const ingredients = card.querySelector('.grid.grid-cols-2');
     if (ingredients) {
@@ -166,7 +173,7 @@ window.DobbyCuisine = (() => {
         const date = E.evaluate('return addDays(p.day,p.index);', { day, index:i });
         const record = planned[date + '-soir'] || planned[date + '-midi']; const r = data.recipes.find(r => r.id === record?.id);
         const row = sample.cloneNode(true); row.dataset.cuAction = 'pick'; row.dataset.date = date; row.tabIndex = 0; row.setAttribute('role','button');
-        text(row.querySelector('.uppercase'), date); text(row.querySelector('p'), r?.name || 'Repas à prévoir');
+        text(row.querySelector('.uppercase'), date); text(row.querySelector('p'), r?.name || (record ? 'Recette indisponible sur cet appareil' : 'Repas à prévoir'));
         const paragraphs = row.querySelectorAll('p'); text(paragraphs[1], r ? `${durationLabel(r)} · ${record.status}` : 'Choisir un repas');
         recipeVisual(row.querySelector('img'), r); row.querySelectorAll('button').forEach(button => bind(button,'pick',{date})); return row;
       }));
@@ -242,6 +249,7 @@ window.DobbyCuisine = (() => {
     const minutes=totalMinutes(recipe);if(minutes!==null){const duration=document.createElement('p');duration.className='e073-recipe-duration';duration.dataset.e073Duration='';duration.innerHTML=icon('schedule');duration.append(document.createTextNode(' '+minutes+' min'));content.append(duration);}
     if(data.state.tmAdaptations?.[recipe.id]){const a=data.state.tmAdaptations[recipe.id],state=document.createElement('p');state.className='e073-recipe-mode';state.textContent=a.verifiedAt&&a.verified!==false?'Classique · Adaptation TM5 contrôlée':'Classique · Adaptation TM5 à vérifier';content.append(state);}
     if(actions){content.append(actions);for(const b of actions.querySelectorAll('button'))bind(b,/Planifier/.test(b.textContent)?'plan-recipe':'recipe',{id:recipe.id});}
+    window.DobbyRecipeOffline?.mountRecipe(content, recipe, { action: ui.filter === 'fav' });
     return card;
   }
   function cataloguePresentation(){
@@ -262,6 +270,11 @@ window.DobbyCuisine = (() => {
   }
   function renderRecipes(data) {
     cataloguePresentation();const list=$('#recipes-list'),sample=clone('#recipes-list .recipe-card'),query=normalized(ui.query);
+    if(!navigator.onLine&&window.DobbyRecipeOffline&&!$('[data-offline-shelf]')){
+      const message=document.createElement('p');message.className='cu-help';message.dataset.offlineShelf='';
+      message.textContent='Hors ligne. Seules les recettes disponibles sur cet appareil s’affichent.';
+      $('[data-e073-recipes-title]')?.after(message);
+    }
     const hasCatalogue=data.recipes.some(recipe=>recipe.catalogue);
     if(hasCatalogue){
       const heading=$('[data-e073-recipes-title]');heading.textContent='Recettes du Grimoire';
@@ -341,6 +354,7 @@ window.DobbyCuisine = (() => {
     tabs.addEventListener('keydown',event=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;event.preventDefault();const target=event.key==='Home'?'taverne':event.key==='End'?'recipes':view==='taverne'?'recipes':'taverne';open(target).then(()=>$('#v7-tab-'+target)?.focus());});
   }
   async function render(view = ui.view) {
+    await (await offlineReady)?.restore();
     const app=window.DobbyStitchV7,scope=app.accountScope(),access=childAccess();
     if(access.restricted&&!access.active){app.showVerification(true);window.DobbyChrome?.mount();document.documentElement.classList.remove('dv7-loading');return;}
     if(!app.allowCuisine(view))return open(view,{},false);
@@ -361,13 +375,15 @@ window.DobbyCuisine = (() => {
       matching.mount(main,data,{E,readOnly});
     }else if(!window.DobbyCuisineP01?.render(view,data,{E,ui,pristine,bind,text,button,input,empty,notice,open,render,recipeVisual})&&!window.DobbyCuisineE074?.render(view,data,{E,ui,pristine,bind,text,button,input,empty,notice,open,render,recipeVisual,readRecipeDraft})&&!window.DobbyCuisineE07?.render(view,data,{E,ui,pristine,bind,text,button,input,empty,notice,open,render,renderShared,recipeVisual}))
     ({taverne:renderTaverne,pick:renderPick,recipes:renderRecipes,recipe:renderRecipe,cook:renderCook,tm5:renderTM5,'recipe-add':renderAdd,'recipe-add-1':renderAdd,'recipe-entry':renderRecipeEntry,'recipe-ai':data=>window.DobbyRecipeImport?.render(data,{E,ui,bind,text,button,input,empty,notice,open,render}),batch:renderBatch,shop:renderShop,'shop-1':renderShop,'shop-final':renderFinal,'shop-history':renderHistory})[view](data);
-    if(view==='recipe'&&!access.restricted)window.DobbyArchivesUI?.recipe(data.recipes.find(r=>r.id===ui.recipe),document.querySelector('main'));if(['taverne','recipes'].includes(view))ingredientEntry(view);mountTaverneTabs(view);gateSharedControls();shell();app.showVerification(false);window.DobbyChrome?.mount();window.DobbyCuisineE074?.mountTimers();
-    for(const control of $$('main button,#cu-supplement button'))if(!control.dataset.cuAction && control.type!=='submit' && !control.closest('.cu-matching')) {control.disabled=true;control.title='Commande décorative de la maquette, sans action métier disponible.';}
+    if(view==='recipe'){const recipe=data.recipes.find(r=>r.id===ui.recipe),host=document.querySelector('main');window.DobbyRecipeOffline?.mountRecipe(host,recipe);if(!access.restricted&&!recipe?.offlineCopy)window.DobbyArchivesUI?.recipe(recipe,host);}if(['taverne','recipes'].includes(view))ingredientEntry(view);mountTaverneTabs(view);gateSharedControls();shell();app.showVerification(false);window.DobbyChrome?.mount();window.DobbyCuisineE074?.mountTimers();
+    for(const control of $$('main button,#cu-supplement button'))if(!control.dataset.cuAction && control.type!=='submit' && !control.closest('.cu-matching,[data-offline-control]')) {control.disabled=true;control.title='Commande décorative de la maquette, sans action métier disponible.';}
     document.querySelector('main').style.visibility='visible';
     document.documentElement.classList.remove('dv7-loading');
+    window.DobbyRecipeOffline?.schedule();
   }
   async function invalidMealLink(){window.history.replaceState({cuisine:'taverne'},'','#taverne');await open('taverne',{},false);notice('Le repas ou la préparation de ce lien n’est plus disponible. Retrouvez-le dans Les Repas.',true);return false;}
   async function open(view, values = {}, history = true) {
+    await (await offlineReady)?.restore();
     const access=childAccess();
     if(access.restricted&&!access.active){if(history&&routes.includes(view))window.history.pushState({cuisine:view},'','#'+view);return render(view);}
     if(!window.DobbyStitchV7.allowCuisine(view)){view='taverne';values={};if(!history)window.history.replaceState({cuisine:view},'','#taverne');}
@@ -390,7 +406,13 @@ window.DobbyCuisine = (() => {
       else if(['recipe','cook','tm5'].includes(view)) {
         ui.recipe ||= E.read().recipes[0]?.id;
         const catalogue=E.read();
-        if(!(access.restricted?catalogue.catalogueRecipes:catalogue.recipes).some(r=>r.id===ui.recipe)){ui.recipe=null;if(tmAlias&&!history)window.history.replaceState({cuisine:'recipes'},'','#recipes');notice('Cette recette n’est plus disponible dans votre grimoire.',true);return open('recipes',{},history);}
+        if(!(access.restricted?catalogue.catalogueRecipes:catalogue.recipes).some(r=>r.id===ui.recipe)){
+          ui.recipe=null;
+          if(tmAlias&&!history)window.history.replaceState({cuisine:'recipes'},'','#recipes');
+          await open('recipes',{},history);
+          notice(navigator.onLine?'Cette recette n’est plus disponible dans votre grimoire.':'Cette recette n’est pas disponible hors ligne sur cet appareil.',true);
+          return false;
+        }
         if(view==='cook'){const requested=values.standalone?null:values.date&&values.slot?{date:values.date,slot:values.slot,component:values.component||'main'}:E.read().state.cookMeal,current=E.read(requested),r=current.recipes.find(r=>r.id===ui.recipe),m=window.DobbyCuisineE074?.methods(r,current);if(!m?.[ui.method]?.length)ui.method=current.state.detail===r.id&&m?.[current.state.cookMethod]?.length?current.state.cookMethod:m?.classic.length?'classic':'tm5';ui.cookMeal=values.standalone?null:values.date&&values.slot?{date:values.date,slot:values.slot,component:values.component||'main'}:current.state.cook&&current.state.detail===r.id?current.state.cookMeal||null:null;if(ui.cookMeal){const meal=current.state.planned[ui.cookMeal.key||ui.cookMeal.date+'-'+ui.cookMeal.slot+(ui.cookMeal.component==='dessert'?'-dessert':'')];if(meal){const batch=current.state.planned.__dobbyDessertPreparationsV1?.batches?.[meal.dessertPreparationId];ui.servings=batch?.totalPortions??meal.dessertPortions??E.portions(meal.adult??meal.people??1,meal.children??0,meal.childFactor??.65);}}if(ui.cookMeal?.component==='dessert'){const ctx=ui.cookMeal,meal=current.state.planned[ctx.key||ctx.date+'-'+ctx.slot+'-dessert'],batch=current.state.planned.__dobbyDessertPreparationsV1?.batches?.[meal?.dessertPreparationId];if(batch?.status==='prepared'||meal?.status==='préparé'){window.history.replaceState({cuisine:'taverne'},'','#taverne');return open('taverne',{},false);}}E.cookAt(ui.recipe,null,ui.method,ui.cookMeal,values.standalone===true);}
         else if(view==='tm5')E.tm5(ui.recipe);else{E.page('recipes',ui.recipe);if(ui.recipeMealContext){const ctx=ui.recipeMealContext,meal=E.read().state.planned[ctx.date+'-'+ctx.slot+(ctx.component==='dessert'?'-dessert':'')];if(meal?.id===ui.recipe)ui.servings=meal.dessertPortions??E.portions(meal.adult??meal.people??1,meal.children??0,meal.childFactor??.65);else return invalidMealLink();}else ui.servings=E.read().recipes.find(r=>r.id===ui.recipe)?.servings;}
       } else if(view==='recipe-add'||view==='recipe-add-1')E.page('import');
@@ -468,7 +490,7 @@ window.DobbyCuisine = (() => {
     if(action==='select-recipe'){ui.selected=el.dataset.id;return render();}
     if(action==='suggestion'){ui.selected=data.recipes.find(r=>r.id!==ui.selected)?.id||data.recipes[0]?.id;notice('Une recette de votre grimoire est sélectionnée. Aucune suggestion IA n’est utilisée.');return render();}
     if(action==='save-meal'){ui.note=$('#prepNotes').value; const key=$('#cu-date').value+'-'+ui.slot,prior=data.state.planned[key];if(E.choose({id:ui.selected,date:$('#cu-date').value,slot:ui.slot,adult:ui.adult,children:ui.children,note:ui.note})){if(prior?.id===ui.selected&&prior._e072ImportRef)E.evaluate('st.planned[p.key]._e072ImportRef=p.ref;save();',{key,ref:prior._e072ImportRef});return open('taverne');}return;}
-    if(action==='favorite'){const id=el.dataset.id||ui.recipe,recipe=data.recipes.find(r=>r.id===id);if(!recipe)return;if(recipe.fav&&!window.confirm('Retirer « '+recipe.name+' » des favoris ? La recette sera conservée.'))return;E.favorite(id);await render();notice(recipe.fav?'Recette retirée des favoris.':'Recette ajoutée aux favoris.');return;}
+    if(action==='favorite'){const id=el.dataset.id||ui.recipe,recipe=data.recipes.find(r=>r.id===id);if(!recipe)return;if(recipe.offlineCopy&&!recipe.catalogue){notice('Reconnectez-vous pour modifier ce favori.',true);return;}if(recipe.fav&&!window.confirm('Retirer « '+recipe.name+' » des favoris ? La recette sera conservée.'))return;E.favorite(id);await render();notice(recipe.fav?'Recette retirée des favoris.':'Recette ajoutée aux favoris.');return;}
     if(action==='filter'){if(el.dataset.category)ui.category=ui.category===el.dataset.category?null:el.dataset.category;else{ui.filter=({stew:'all',fast:'quick',veg:'veggie'})[el.dataset.filter]||el.dataset.filter;if(ui.filter==='all')ui.category=null;}return render();}
     if(action==='plan-recipe'){ui.selected=el.dataset.id||ui.recipe;return open('pick');}
     if(action==='servings'){ui.servings=Math.max(1,Math.min(30,Number(ui.servings)+Number(el.dataset.delta)));return render();}
@@ -496,6 +518,7 @@ window.DobbyCuisine = (() => {
     E.win().alert=message=>notice(String(message),true);
     document.addEventListener('click',event=>{
       if(!document.body.classList.contains('cu-active')||event.target.closest('#dv7-panel'))return;
+      if(event.target.closest('[data-offline-control]'))return;
       const control=event.target.closest('[data-cu-action]');if(!control)return;
       event.preventDefault();event.stopImmediatePropagation();
       interactions++;Promise.resolve(act(control.dataset.cuAction,control)).catch(error=>{console.error(error);notice(error.message,true);}).finally(releaseInteraction);
@@ -512,6 +535,7 @@ window.DobbyCuisine = (() => {
     document.addEventListener('change',event=>{if(childAccess().restricted&&!event.target.matches('[data-cu-ingredient]'))return;if(window.DobbyCuisineP01?.change(event,{E,ui,render}))return;if(event.target.matches('[data-e073-import-file],[data-e073-import-choice]')){Promise.resolve(window.DobbyRecipeImport?.change(event,{E,ui,bind,text,button,input,empty,notice,open,render})).catch(error=>{console.error(error);notice(error.message,true);});return;}if(event.target.id==='cu-date'){ui.date=event.target.value;ui.adult=null;ui.children=null;ui.selected=null;render();}if(event.target.dataset.cuIngredient!==undefined){const i=Number(event.target.dataset.cuIngredient);event.target.checked?ui.ingredients.add(i):ui.ingredients.delete(i);text($('#checked-counter'),`${ui.ingredients.size} / ${E.read().recipes.find(r=>r.id===ui.recipe).ingredients.length}`);}});
     bindForms();
     window.addEventListener('popstate',()=>{const route=parseHash();open(route.view,route,false).catch(error=>{console.error(error);notice(error.message,true);});});
+    await (await offlineReady)?.start();
     const route=parseHash();await open(route.view,route,false);ready=true;
     E.win().addEventListener('dobby:access-change',refreshSharedRecipes);
     E.win().addEventListener('dobby:recipe-share',refreshSharedRecipes);
