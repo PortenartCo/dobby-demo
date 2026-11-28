@@ -113,15 +113,27 @@
         }
       ]
     },
+    "essai-stitch-v7/cuisine-e074.css": {
+      "reason": "Changement de source dans le périmètre de finalisation avant recette familiale.",
+      "beforeSha256": "37abc30cfda4bcb9dc9ae0a586c5ed146a201c497032e55e1b3867aea1767af0",
+      "afterSha256": "23336b8c43a0bb70f79274508a4ae65971beb9500ac7faff6a802f3da9937c17",
+      "patches": [
+        {
+          "line": 25,
+          "before": "",
+          "after": "\n.e074-weight-basis { display:block; color:#d4c4b1; font:400 .8rem/1.4 Literata,Georgia,serif; }\n"
+        }
+      ]
+    },
     "essai-stitch-v7/cuisine-e074.js": {
       "reason": "Portions du foyer dans la planification depuis la fiche et contrôle explicite des profils indéterminés.",
       "beforeSha256": "1b01b79071b5a562cfe730a3e4f9983de4755d2d655e8b7a34fbc911ab30cce2",
-      "afterSha256": "22f0f1c2a3ca55532d5c8848e312baf499ff353d507fdc60b4e6867f09efa304",
+      "afterSha256": "961e428095079f1a6e393595b457f17950ac0193d49f5689140bee05b5320b29",
       "patches": [
         {
           "line": 14,
           "before": " main.innerHTML=`<div class=\"e074-fiche-label\">${btn('back','‹','aria-label=\"Retour au Grimoire\"')}<span>Fiche Recette</span>${btn('favorite',star,`data-id=\"${esc(r.id)}\" aria-label=\"${r.fav?'Retirer des favoris':'Ajouter aux favoris'}\" aria-pressed=\"${!!r.fav}\"`)}</div><h1>${esc(name(r))}</h1><figure class=\"e074-cover\"><img alt=\"${esc(name(r))}\"></figure>${r.removedAt?'<p class=\"e074-warning\">Recette retirée du catalogue. Les repas existants restent conservés.</p>':''}<div class=\"e074-metrics\">${[['Durée',minutes==null?'À compléter':minutes+' min'],['Portions',r.servings??'À compléter'],['Catégorie',r.category||'À compléter']].map(([k,v])=>`<div data-e074-metric><span>${k}</span><strong>${esc(v)}</strong></div>`).join('')}</div><div class=\"e074-methods\" aria-label=\"Méthode de préparation\">${btn('e074-method','Traditionnelle',`id=\"mode-trad-btn\" data-method=\"classic\" aria-pressed=\"${m.method==='classic'}\" ${m.classic.length?'':'disabled'}`)}${btn('e074-method','Thermomix TM5',`id=\"mode-tm5-btn\" data-method=\"tm5\" aria-pressed=\"${m.method==='tm5'}\" ${m.tm5.length?'':'disabled'}`)}</div><div class=\"e074-servings\"><span>Portions à préparer</span>${btn('servings','−','id=\"btn-decrease\" data-delta=\"-1\" aria-label=\"Diminuer les portions\"')}<strong id=\"servings-display\">${esc(ui.servings??'À compléter')}</strong>${btn('servings','+','id=\"btn-increase\" data-delta=\"1\" aria-label=\"Augmenter les portions\"')}</div><div class=\"e074-tabs\" role=\"tablist\" aria-label=\"Contenu de la recette\">${btn('e074-tab','Ingrédients',`id=\"tab-btn-ingredients\" data-tab=\"ingredients\" role=\"tab\" aria-controls=\"tab-content-ingredients\" aria-selected=\"${ui.recipeTab!=='steps'}\"`)}${btn('e074-tab','Préparation',`id=\"tab-btn-steps\" data-tab=\"steps\" role=\"tab\" aria-controls=\"tab-content-steps\" aria-selected=\"${ui.recipeTab==='steps'}\"`)}</div><section id=\"tab-content-ingredients\" role=\"tabpanel\" aria-labelledby=\"tab-btn-ingredients\" ${ui.recipeTab==='steps'?'hidden':''}><h2>Ingrédients</h2><ul id=\"ingredients-list\">${r.ingredients.map(([n,q,u])=>`<li><span>${esc(n||'Nom à compléter')}</span><strong>${q==null||!r.servings?'Quantité à compléter':esc(E.amount(q,ui.servings,r.servings))+' '+esc(u||'unité à compléter')}</strong></li>`).join('')||'<li>Ingrédients à compléter</li>'}</ul></section><section id=\"tab-content-steps\" role=\"tabpanel\" aria-labelledby=\"tab-btn-steps\" ${ui.recipeTab==='steps'?'':'hidden'}><h2>Préparation ${m.method==='tm5'?'TM5':''}</h2>${m.method==='tm5'?'<p class=\"e074-warning\">'+(m.adaptation?.verified===true&&m.adaptation?.verifiedAt?'Adaptation contrôlée manuellement':'À vérifier avant utilisation — réglages non contrôlés')+'</p>':''}<ol class=\"e074-instructions\">${m.steps.map((s,i)=>`<li><p>${esc(s.text||'Instruction à compléter')}</p>${m.method==='tm5'&&settings(s)?'<small>'+settings(s)+'</small>':''}${stepPhotos(r.stepImages?.find(step=>step.method===m.method&&step.stepIndex===i)?.images||[])}</li>`).join('')||'<li>Étapes à compléter</li>'}</ol></section>${btn('e074-plan','Planifier ce repas',r.removedAt?'disabled':'')}<div class=\"e074-recipe-tools\">${btn('edit-recipe','Modifier la recette')}${btn('e074-remove','Supprimer la recette',r.removedAt?'disabled':'')}</div>`;\n",
-          "after": " main.innerHTML=`<div class=\"e074-fiche-label\">${btn('back','‹','aria-label=\"Retour au Grimoire\"')}<span>Fiche Recette</span>${btn('favorite',star,`data-id=\"${esc(r.id)}\" aria-label=\"${r.fav?'Retirer des favoris':'Ajouter aux favoris'}\" aria-pressed=\"${!!r.fav}\"`)}</div><h1>${esc(name(r))}</h1><figure class=\"e074-cover\"><img alt=\"${esc(name(r))}\"></figure>${r.removedAt?'<p class=\"e074-warning\">Recette retirée du catalogue. Les repas existants restent conservés.</p>':''}<div class=\"e074-metrics\">${[['Durée',minutes==null?'À compléter':minutes+' min'],['Portions',r.servings??'À compléter'],['Catégorie',r.category||'À compléter']].map(([k,v])=>`<div data-e074-metric><span>${k}</span><strong>${esc(v)}</strong></div>`).join('')}</div><div class=\"e074-methods\" aria-label=\"Méthode de préparation\">${btn('e074-method','Traditionnelle',`id=\"mode-trad-btn\" data-method=\"classic\" aria-pressed=\"${m.method==='classic'}\" ${m.classic.length?'':'disabled'}`)}${btn('e074-method','Thermomix TM5',`id=\"mode-tm5-btn\" data-method=\"tm5\" aria-pressed=\"${m.method==='tm5'}\" ${m.tm5.length?'':'disabled'}`)}</div><div class=\"e074-servings\"><span>Portions à préparer</span>${btn('servings','−','id=\"btn-decrease\" data-delta=\"-1\" aria-label=\"Diminuer les portions\"')}<strong id=\"servings-display\">${esc(ui.servings??'À compléter')}</strong>${btn('servings','+','id=\"btn-increase\" data-delta=\"1\" aria-label=\"Augmenter les portions\"')}</div><div class=\"e074-tabs\" role=\"tablist\" aria-label=\"Contenu de la recette\">${btn('e074-tab','Ingrédients',`id=\"tab-btn-ingredients\" data-tab=\"ingredients\" role=\"tab\" aria-controls=\"tab-content-ingredients\" aria-selected=\"${ui.recipeTab!=='steps'}\"`)}${btn('e074-tab','Préparation',`id=\"tab-btn-steps\" data-tab=\"steps\" role=\"tab\" aria-controls=\"tab-content-steps\" aria-selected=\"${ui.recipeTab==='steps'}\"`)}</div><section id=\"tab-content-ingredients\" role=\"tabpanel\" aria-labelledby=\"tab-btn-ingredients\" ${ui.recipeTab==='steps'?'hidden':''}><h2>Ingrédients</h2><ul id=\"ingredients-list\">${r.ingredients.map(([n,q,u])=>`<li><span>${esc(n||'Nom à compléter')}</span><strong>${q==null||!r.servings?'Quantité à compléter':esc(E.amount(q,ui.servings,r.servings))+' '+esc(u||'unité à compléter')}</strong></li>`).join('')||'<li>Ingrédients à compléter</li>'}</ul></section><section id=\"tab-content-steps\" role=\"tabpanel\" aria-labelledby=\"tab-btn-steps\" ${ui.recipeTab==='steps'?'':'hidden'}><h2>Préparation ${m.method==='tm5'?'TM5':''}</h2>${m.method==='tm5'?'<p class=\"e074-warning\">'+(m.adaptation?.verified===true&&m.adaptation?.verifiedAt?'Adaptation contrôlée manuellement':'À vérifier avant utilisation — réglages non contrôlés')+'</p>':''}<ol class=\"e074-instructions\">${m.steps.map((s,i)=>`<li><p>${esc(s.text||'Instruction à compléter')}</p>${m.method==='tm5'&&settings(s)?'<small>'+settings(s)+'</small>':''}${stepPhotos(r.stepImages?.find(step=>step.method===m.method&&step.stepIndex===i)?.images||[])}</li>`).join('')||'<li>Étapes à compléter</li>'}</ol></section>${btn('e074-plan','Planifier ce repas',r.removedAt?'disabled':'')}<div class=\"e074-recipe-tools\">${r.offlineCopy?'':btn('edit-recipe','Modifier la recette')+btn('e074-remove','Supprimer la recette',r.removedAt?'disabled':'')}</div>`;\n"
+          "after": " main.innerHTML=`<div class=\"e074-fiche-label\">${btn('back','‹','aria-label=\"Retour au Grimoire\"')}<span>Fiche Recette</span>${btn('favorite',star,`data-id=\"${esc(r.id)}\" aria-label=\"${r.fav?'Retirer des favoris':'Ajouter aux favoris'}\" aria-pressed=\"${!!r.fav}\"`)}</div><h1>${esc(name(r))}</h1><figure class=\"e074-cover\"><img alt=\"${esc(name(r))}\"></figure>${r.removedAt?'<p class=\"e074-warning\">Recette retirée du catalogue. Les repas existants restent conservés.</p>':''}<div class=\"e074-metrics\">${[['Durée',minutes==null?'À compléter':minutes+' min'],['Portions',r.servings??'À compléter'],['Catégorie',r.category||'À compléter']].map(([k,v])=>`<div data-e074-metric><span>${k}</span><strong>${esc(v)}</strong></div>`).join('')}</div><div class=\"e074-methods\" aria-label=\"Méthode de préparation\">${btn('e074-method','Traditionnelle',`id=\"mode-trad-btn\" data-method=\"classic\" aria-pressed=\"${m.method==='classic'}\" ${m.classic.length?'':'disabled'}`)}${btn('e074-method','Thermomix TM5',`id=\"mode-tm5-btn\" data-method=\"tm5\" aria-pressed=\"${m.method==='tm5'}\" ${m.tm5.length?'':'disabled'}`)}</div><div class=\"e074-servings\"><span>Portions à préparer</span>${btn('servings','−','id=\"btn-decrease\" data-delta=\"-1\" aria-label=\"Diminuer les portions\"')}<strong id=\"servings-display\">${esc(ui.servings??'À compléter')}</strong>${btn('servings','+','id=\"btn-increase\" data-delta=\"1\" aria-label=\"Augmenter les portions\"')}</div><div class=\"e074-tabs\" role=\"tablist\" aria-label=\"Contenu de la recette\">${btn('e074-tab','Ingrédients',`id=\"tab-btn-ingredients\" data-tab=\"ingredients\" role=\"tab\" aria-controls=\"tab-content-ingredients\" aria-selected=\"${ui.recipeTab!=='steps'}\"`)}${btn('e074-tab','Préparation',`id=\"tab-btn-steps\" data-tab=\"steps\" role=\"tab\" aria-controls=\"tab-content-steps\" aria-selected=\"${ui.recipeTab==='steps'}\"`)}</div><section id=\"tab-content-ingredients\" role=\"tabpanel\" aria-labelledby=\"tab-btn-ingredients\" ${ui.recipeTab==='steps'?'hidden':''}><h2>Ingrédients</h2><ul id=\"ingredients-list\">${r.ingredients.map(([,q,u],index)=>`<li><span>${ingredientLabel(r,index)}</span><strong>${q==null||!r.servings?'Quantité à compléter':esc(E.amount(q,ui.servings,r.servings))+' '+esc(u||'unité à compléter')}</strong></li>`).join('')||'<li>Ingrédients à compléter</li>'}</ul></section><section id=\"tab-content-steps\" role=\"tabpanel\" aria-labelledby=\"tab-btn-steps\" ${ui.recipeTab==='steps'?'':'hidden'}><h2>Préparation ${m.method==='tm5'?'TM5':''}</h2>${m.method==='tm5'?'<p class=\"e074-warning\">'+(m.adaptation?.verified===true&&m.adaptation?.verifiedAt?'Adaptation contrôlée manuellement':'À vérifier avant utilisation — réglages non contrôlés')+'</p>':''}<ol class=\"e074-instructions\">${m.steps.map((s,i)=>`<li><p>${esc(s.text||'Instruction à compléter')}</p>${m.method==='tm5'&&settings(s)?'<small>'+settings(s)+'</small>':''}${stepPhotos(r.stepImages?.find(step=>step.method===m.method&&step.stepIndex===i)?.images||[])}</li>`).join('')||'<li>Étapes à compléter</li>'}</ol></section>${btn('e074-plan','Planifier ce repas',r.removedAt?'disabled':'')}<div class=\"e074-recipe-tools\">${r.offlineCopy?'':btn('edit-recipe','Modifier la recette')+btn('e074-remove','Supprimer la recette',r.removedAt?'disabled':'')}</div>`;\n"
         },
         {
           "line": 24,
@@ -134,7 +146,12 @@
           "after": " const guests=c.E.familyCounts();\n plan={recipeId,warning,start:monday(today()),date:null,slot:null,expectedMeal:null,newAdults:guests.adult,newChildren:guests.children,unknownGuests:guests.unknown};\n showSlotGuests();\n"
         },
         {
-          "line": 90,
+          "line": 71,
+          "before": "function ingredientForStep(r,index,method){const detail=r.importDetails?.stepDetails?.find(s=>(s.method||'classic')===method&&s.stepIndex===index);if(!detail?.ingredients?.length)return '<p>Répartition des ingrédients non renseignée pour cette étape.</p>';return '<ul>'+detail.ingredients.flatMap(ref=>{const at=r.importDetails?.ingredientIds?.indexOf(ref.ingredientId)??-1;if(at<0||!r.ingredients[at])return [];const [n,total,u]=r.ingredients[at],q=ref.useTotal?total:ref.quantity,unit=ref.useTotal?u:ref.unit;return ['<li><span>'+esc(n||'Nom à compléter')+'</span><strong>'+(q==null||!r.servings?'Quantité à compléter':esc(c.E.amount(q,c.ui.servings??r.servings,r.servings))+' '+esc(unit||'unité à compléter'))+'</strong></li>'];}).join('')+'</ul>';}\n",
+          "after": "function ingredientLabel(recipe, index) {\n const name = esc(recipe.ingredients[index]?.[0] || 'Nom à compléter');\n const id = recipe.importDetails?.ingredientIds?.[index];\n const basis = id && recipe.importDetails?.ingredientWeightBases?.[id];\n return basis === 'dry' ? name + '<small class=\"e074-weight-basis\">Poids sec</small>' : name;\n}\nfunction ingredientForStep(r,index,method){const detail=r.importDetails?.stepDetails?.find(s=>(s.method||'classic')===method&&s.stepIndex===index);if(!detail?.ingredients?.length)return '<p>Répartition des ingrédients non renseignée pour cette étape.</p>';return '<ul>'+detail.ingredients.flatMap(ref=>{const at=r.importDetails?.ingredientIds?.indexOf(ref.ingredientId)??-1;if(at<0||!r.ingredients[at])return [];const [,total,u]=r.ingredients[at],q=ref.useTotal?total:ref.quantity,unit=ref.useTotal?u:ref.unit;return ['<li><span>'+ingredientLabel(r,at)+'</span><strong>'+(q==null||!r.servings?'Quantité à compléter':esc(c.E.amount(q,c.ui.servings??r.servings,r.servings))+' '+esc(unit||'unité à compléter'))+'</strong></li>'];}).join('')+'</ul>';}\n"
+        },
+        {
+          "line": 96,
           "before": " else if(a==='e074-plan-shift'){plan.adult=Number($('#e074-plan-adults').value);plan.children=Number($('#e074-plan-children').value);plan.start=dateAt(plan.start,Number(el.dataset.delta));plan.date=null;calendar();}\n else if(a==='e074-plan-slot'){plan.adult=Number($('#e074-plan-adults').value);plan.children=Number($('#e074-plan-children').value);plan.date=el.dataset.date;plan.slot=el.dataset.slot;plan.expectedMeal=data.state.planned[plan.date+'-'+plan.slot]||null;if(plan.expectedMeal){plan.adult=plan.expectedMeal.adult??plan.expectedMeal.people??2;plan.children=plan.expectedMeal.children??0;}calendar();}\n else if(a==='e074-plan-confirm'){const prior=plan.expectedMeal;if(prior&&!window.confirm('Remplacer le repas déjà prévu sur ce créneau ?'))return true;const result=E.planRecipe({id:plan.recipeId,date:plan.date,slot:plan.slot,adult:Number($('#e074-plan-adults').value),children:Number($('#e074-plan-children').value),expectedMeal:prior,replaceConfirmed:!!prior});if(result===false)throw Error('Le repas n’a pas pu être confirmé.');closeModal();c.notice('Repas planifié. Les courses restent inchangées.');window.DobbyMagicAudio?.play('confirm');}\n",
           "after": " else if(a==='e074-plan-shift'){preserveNewGuests();plan.start=dateAt(plan.start,Number(el.dataset.delta));plan.date=null;plan.expectedMeal=null;showSlotGuests();calendar();}\n else if(a==='e074-plan-slot'){preserveNewGuests();plan.date=el.dataset.date;plan.slot=el.dataset.slot;plan.expectedMeal=data.state.planned[plan.date+'-'+plan.slot]||null;showSlotGuests();calendar();}\n else if(a==='e074-plan-confirm'){const prior=plan.expectedMeal;if(!plan.date||!prior&&plan.unknownGuests>0&&!$('#e074-confirm-guests')?.checked)throw Error('Confirmez les convives avant de planifier ce repas.');if(prior&&!window.confirm('Remplacer le repas déjà prévu sur ce créneau ?'))return true;const result=E.planRecipe({id:plan.recipeId,date:plan.date,slot:plan.slot,adult:Number($('#e074-plan-adults').value),children:Number($('#e074-plan-children').value),expectedMeal:prior,replaceConfirmed:!!prior});if(result===false)throw Error('Le repas n’a pas pu être confirmé.');closeModal();c.notice('Repas planifié. Les courses restent inchangées.');window.DobbyMagicAudio?.play('confirm');}\n"
         }
@@ -515,12 +532,103 @@
     "pwa-sw.js": {
       "reason": "Changement de source dans le périmètre de finalisation avant recette familiale.",
       "beforeSha256": "4ce22de862603a77aa52668268b21822ceb3aef7e35ada9ea1742df735806aad",
-      "afterSha256": "45d26c6e20a8a114b6808a2d69234458e7c8efc3ac711ba194d4713e021953a0",
+      "afterSha256": "b06a8920fe2b316b057f35a71daa87d8513eacb7f40e16960804fb8e76369fce",
       "patches": [
         {
           "line": 5,
           "before": "const VERSION = 'b6d1a153906b027505c7378e';\n",
-          "after": "const VERSION = '8a58686e3d6ea3fce50e4ab2';\n"
+          "after": "const VERSION = 'c338a057ac6a17cde0417692';\n"
+        }
+      ]
+    },
+    "scripts/build-dobby-global-review.cjs": {
+      "reason": "Changement de source dans le périmètre de finalisation avant recette familiale.",
+      "beforeSha256": "b3946b2b7af66267dbd898e335eec9999cbc2f0824bddc97ef4956a4e9f7a88a",
+      "afterSha256": "4b2a2c6b483aff9b131dbfc0996f72a9d0a77ce2ebe5b6f79366c799fc1aaf6c",
+      "patches": [
+        {
+          "line": 13,
+          "before": "",
+          "after": "const discoveryOrigin = argument('--discovery-origin');\nconst discoveryAppOrigin = argument('--discovery-app-origin');\nfunction originValue(value) {\n const url = new URL(value);\n const supported = url.protocol === 'https:' || url.protocol === 'http:' && url.hostname === '127.0.0.1';\n if (!supported || url.username || url.password || url.pathname !== '/' || url.search || url.hash) {\n  throw Error('Indiquez une origine HTTPS sans chemin, ou 127.0.0.1 pour la recette locale.');\n }\n return url.origin;\n}\nlet discovery;\nif (discoveryOrigin || discoveryAppOrigin) {\n if (!launch || !discoveryOrigin || !discoveryAppOrigin) throw Error('La découverte exige le scénario launch et ses deux origines.');\n discovery = { origin: originValue(discoveryOrigin), applicationOrigin: originValue(discoveryAppOrigin) };\n if (discovery.origin === discovery.applicationOrigin) throw Error('La découverte et l’application exigent des origines distinctes.');\n}\n"
+        },
+        {
+          "line": 43,
+          "before": "",
+          "after": " ...(discovery ? [\n  ['discovery-entry.js','scripts/review/discovery-entry.js'],\n  ['discovery-plan.js','scripts/review/discovery-plan.js'],\n  ['discovery-guide.js','scripts/review/discovery-guide.js'],\n  ['discovery-guide.css','scripts/review/discovery-guide.css'],\n ] : []),\n"
+        },
+        {
+          "line": 98,
+          "before": "",
+          "after": " const guide = discovery ? `${asset('discovery-plan.js')}${asset('discovery-guide.js')}${asset('discovery-guide.css', 'link')}` : '';\n"
+        },
+        {
+          "line": 100,
+          "before": "",
+          "after": "  .replace('<head>', `<head>${discovery ? asset('discovery-config.js') : ''}`)\n"
+        },
+        {
+          "line": 102,
+          "before": "  .replace(runtime, `$1${asset('global-roles.js')}${asset('global-lifecycle.js')}${asset('global-demo.js')}${asset('global-controls.js')}${asset('global-controls.css', 'link')}`)\n",
+          "after": "  .replace(runtime, `$1${asset('global-roles.js')}${asset('global-lifecycle.js')}${asset('global-demo.js')}${asset('global-controls.js')}${asset('global-controls.css', 'link')}${guide}`)\n"
+        },
+        {
+          "line": 144,
+          "before": "  bytes = Buffer.from(transform.nativeResource(record.path, bytes.toString()));\n",
+          "after": "  bytes = Buffer.from(transform.nativeResource(record.path, bytes.toString(), Boolean(discovery)));\n"
+        },
+        {
+          "line": 167,
+          "before": "",
+          "after": "if (discovery) {\n fs.writeFileSync(path.join(out, 'index.html'), `<!doctype html><html lang=\"fr\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>Découvrir DOBBY</title>${localAsset('script', './discovery-config.js')}${localAsset('script', './discovery-entry.js')}</head><body><noscript>Activez JavaScript pour découvrir DOBBY.</noscript></body></html>\\n`);\n const guard = `(() => {\n const config = Object.freeze(${JSON.stringify(discovery)});\n if (location.origin !== config.origin) {\n  document.open();\n  document.write('<!doctype html><html lang=\"fr\"><title>Découverte indisponible</title><main><h1>Découverte indisponible</h1><p>Ouvrez la découverte depuis le lien officiel de DOBBY.</p></main></html>');\n  document.close();\n  return;\n }\n window.DobbyDiscoveryConfig = config;\n})();\\n`;\n fs.writeFileSync(path.join(out, 'discovery-config.js'), guard);\n}\n"
+        },
+        {
+          "line": 190,
+          "before": "  scenario, publication: 'local-only', base: '88278faa26568cf6ca8348baf8008401712161fb',\n",
+          "after": "  scenario, publication: discovery ? 'discovery-isolated-origin' : 'local-only', base: '88278faa26568cf6ca8348baf8008401712161fb',\n"
+        },
+        {
+          "line": 199,
+          "before": "",
+          "after": "if (discovery) {\n manifest.discovery = discovery;\n manifest.entry = 'index.html';\n manifest.simulationRequires = 'configured isolated HTTPS or loopback origin; Web Locks, IndexedDB, localStorage';\n generated.push('discovery-config.js');\n}\n"
+        }
+      ]
+    },
+    "scripts/review/global-launch-transform.cjs": {
+      "reason": "Changement de source dans le périmètre de finalisation avant recette familiale.",
+      "beforeSha256": "4c4fcfa83cccea81f0356f2f0c4db0b1050598c7ceaebbf573cef699fb0e1ceb",
+      "afterSha256": "2084b57b1cef07fd2dbd1081e49fddb51a9725caab0005d343eda215a2c12df3",
+      "patches": [
+        {
+          "line": 202,
+          "before": "function nativeResource(path, source) {\n",
+          "after": "function nativeResource(path, source, discovery = false) {\n"
+        },
+        {
+          "line": 204,
+          "before": "",
+          "after": "    const controls = '[data-review-banner],#dobby-global-panel' + (discovery ? ',#dobby-discovery-chooser,[data-discovery-guide]' : '');\n"
+        },
+        {
+          "line": 206,
+          "before": "      \"document.addEventListener('click',async event=>{\\n if(event.target.closest?.('[data-review-banner],#dobby-global-panel'))return;\");\n",
+          "after": "      `document.addEventListener('click',async event=>{\\n if(event.target.closest?.('${controls}'))return;`);\n"
+        }
+      ]
+    },
+    "scripts/serve-dobby-global-demo.cjs": {
+      "reason": "Changement de source dans le périmètre de finalisation avant recette familiale.",
+      "beforeSha256": "21af315b3d01c199873d3bc56be6aefaea756f4ff97be3ac7f5e2fee8187d162",
+      "afterSha256": "fbbd1a430b31adfef1444529ef1a2be03e7299d4e76efc8ed0be7d0a87ebfa66",
+      "patches": [
+        {
+          "line": 28,
+          "before": "if (manifest.scenario !== 'launch' || manifest.realBackend !== false || manifest.publication !== 'local-only') {\n",
+          "after": "const discovery = manifest.publication === 'discovery-isolated-origin' && manifest.discovery;\nif (manifest.scenario !== 'launch' || manifest.realBackend !== false || (!discovery && manifest.publication !== 'local-only')) {\n"
+        },
+        {
+          "line": 31,
+          "before": "",
+          "after": "}\nif (discovery && (port === 0 || discovery.origin !== `http://127.0.0.1:${port}`)) {\n  throw Error('Pour la recette locale, le port doit correspondre à l’origine de découverte du bundle.');\n"
         }
       ]
     }

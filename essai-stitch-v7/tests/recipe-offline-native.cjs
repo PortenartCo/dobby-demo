@@ -12,11 +12,11 @@ const catalogue = 'essai-stitch-v5-famille/catalogue/';
 const webp = Buffer.from('UklGRiIAAABXRUJQVlA4IBYAAAAwAQCdASoBAAEADsD+JaQAA3AAAAAA', 'base64');
 const asset = 'images/' + createHash('sha256').update(webp).digest('hex') + '.webp';
 const recipe = {
-  id: 'catalogue-offline-fixture', name: 'Soupe du laboratoire', emoji: '🥣', minutes: 20, servings: 4,
-  category: 'Entrées', fav: true, thermomix: false, ingredients: [['Eau', 1, 'l']],
-  steps: ['Mélanger la soupe fictive.'], catalogue: { collection: 'classic' }, image: asset,
-  importDetails: { ingredientIds: ['water'], stepDetails: [{ method: 'classic', stepIndex: 0,
-    ingredients: [{ ingredientId: 'water', useTotal: true }], images: [{ asset, description: 'Étape fictive' }] }] }
+  id: 'catalogue-offline-fixture', name: 'Semoule du laboratoire', emoji: '🥣', minutes: 20, servings: 4,
+  category: 'Entrées', fav: true, thermomix: false, ingredients: [['Semoule', 400, 'g']],
+  steps: ['Hydrater la semoule fictive.'], catalogue: { collection: 'classic' }, image: asset,
+  importDetails: { ingredientIds: ['semolina'], ingredientWeightBases: { semolina:'dry' }, stepDetails: [{ method: 'classic', stepIndex: 0,
+    ingredients: [{ ingredientId: 'semolina', useTotal: true }], images: [{ asset, description: 'Étape fictive' }] }] }
 };
 
 function virtualFile(name) {
@@ -72,7 +72,8 @@ async function run() {
     await title.waitFor();
     assert.ok((await page.locator('.e074-cover img').getAttribute('src')).startsWith('blob:'));
     await page.getByRole('button', { name: 'Augmenter les portions' }).click();
-    await page.getByText('1,25 l', { exact: true }).waitFor();
+    await page.getByText('500 g', { exact: true }).waitFor();
+    await page.locator('#ingredients-list').getByText('Poids sec', { exact:true }).waitFor();
     await page.getByRole('tab', { name: 'Préparation' }).click();
     await page.getByText(recipe.steps[0], { exact: true }).waitFor();
     assert.ok((await page.locator('.e074-step-photos img').getAttribute('src')).startsWith('blob:'));
@@ -83,6 +84,7 @@ async function run() {
     const instruction = page.locator('[data-e074-instruction]');
     await instruction.waitFor();
     assert.equal(await instruction.textContent(), recipe.steps[0]);
+    await page.locator('[data-e074-step-ingredients]').getByText('Poids sec', { exact:true }).waitFor();
     assert.ok((await page.locator('[data-e074-step-hero] img').getAttribute('src')).startsWith('blob:'));
     await page.getByRole('button', { name: 'Terminer la recette' }).click();
     await page.getByRole('heading', { name: 'Bon appétit !' }).waitFor();

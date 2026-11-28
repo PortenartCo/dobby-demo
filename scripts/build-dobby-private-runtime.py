@@ -93,7 +93,7 @@ def apply_access_policy(source, suffix):
 
 
 def clarify_weight_base(registry, correction):
-    """Apply strictly the approved labels, without altering ingredients or quantities."""
+    """Record the approved weight basis without changing labels, IDs or quantities."""
     match = RECIPES.search(registry)
     if match is None:
         raise ValueError("Registre éditorial illisible.")
@@ -109,10 +109,16 @@ def clarify_weight_base(registry, correction):
         if identified in seen:
             raise ValueError("Clarification éditoriale dupliquée.")
         seen.add(identified)
-        matches = [row for row in by_id[key]["ingredients"] if row[0] == label and row[2] == "g"]
+        recipe = by_id[key]
+        matches = [index for index,row in enumerate(recipe["ingredients"]) if row[0] == label and row[2] == "g"]
         if len(matches) != 1:
             raise ValueError("Ingrédient ou unité non confirmés dans le registre.")
-        matches[0][0] = label + " (poids sec)"
+        details = recipe["importDetails"]
+        ingredient_id = details["ingredientIds"][matches[0]]
+        weights = details.setdefault("ingredientWeightBases", {})
+        if ingredient_id in weights:
+            raise ValueError("Base de poids déjà enregistrée.")
+        weights[ingredient_id] = "dry"
     updated = json.dumps(recipes, ensure_ascii=False, separators=(",", ":")).encode()
     return registry[:match.start(2)] + updated + registry[match.end(2):]
 
