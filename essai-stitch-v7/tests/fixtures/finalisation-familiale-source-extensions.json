@@ -549,7 +549,7 @@
     "scripts/build-dobby-global-review.cjs": {
       "reason": "Changement de source dans le périmètre de finalisation avant recette familiale.",
       "beforeSha256": "b3946b2b7af66267dbd898e335eec9999cbc2f0824bddc97ef4956a4e9f7a88a",
-      "afterSha256": "4b2a2c6b483aff9b131dbfc0996f72a9d0a77ce2ebe5b6f79366c799fc1aaf6c",
+      "afterSha256": "970686ee4fc3ad0e4e12d93f4b1cad611a405f4510f62e00255d29a740e1e001",
       "patches": [
         {
           "line": 13,
@@ -577,9 +577,9 @@
           "after": "  .replace(runtime, `$1${asset('global-roles.js')}${asset('global-lifecycle.js')}${asset('global-demo.js')}${asset('global-controls.js')}${asset('global-controls.css', 'link')}${guide}`)\n"
         },
         {
-          "line": 144,
-          "before": "  bytes = Buffer.from(transform.nativeResource(record.path, bytes.toString()));\n",
-          "after": "  bytes = Buffer.from(transform.nativeResource(record.path, bytes.toString(), Boolean(discovery)));\n"
+          "line": 143,
+          "before": " if (launch && ['essai-stitch-v7/chrome.js', 'essai-stitch-v7/cuisine-e074.js'].includes(record.path)) {\n  bytes = Buffer.from(transform.nativeResource(record.path, bytes.toString()));\n",
+          "after": " if (launch && ['essai-stitch-v7/chrome.js', 'essai-stitch-v7/cuisine-e074.js', 'essai-stitch-v7/cuisine-shopping.js'].includes(record.path)) {\n  bytes = Buffer.from(transform.nativeResource(record.path, bytes.toString(), Boolean(discovery)));\n"
         },
         {
           "line": 167,
@@ -601,7 +601,7 @@
     "scripts/review/global-launch-transform.cjs": {
       "reason": "Changement de source dans le périmètre de finalisation avant recette familiale.",
       "beforeSha256": "4c4fcfa83cccea81f0356f2f0c4db0b1050598c7ceaebbf573cef699fb0e1ceb",
-      "afterSha256": "2084b57b1cef07fd2dbd1081e49fddb51a9725caab0005d343eda215a2c12df3",
+      "afterSha256": "9a6ae46ff07390885955b28c42035f80d87f2398b42e9fc527cf0686ebbcef55",
       "patches": [
         {
           "line": 202,
@@ -617,6 +617,11 @@
           "line": 206,
           "before": "      \"document.addEventListener('click',async event=>{\\n if(event.target.closest?.('[data-review-banner],#dobby-global-panel'))return;\");\n",
           "after": "      `document.addEventListener('click',async event=>{\\n if(event.target.closest?.('${controls}'))return;`);\n"
+        },
+        {
+          "line": 211,
+          "before": "",
+          "after": "  if (discovery && path === 'essai-stitch-v7/cuisine-shopping.js') {\n    const importCommit = 'await model.confirmImport(E,{...shopDialog.proposal,rows:shopDialog.proposal.rows.filter(x=>checked.has(x.token))});';\n    return replace(source, importCommit,\n      `const added=${importCommit}if(added>0)window.dispatchEvent(new Event('dobby:discovery-import-committed'));`);\n  }\n"
         }
       ]
     },
