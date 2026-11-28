@@ -160,7 +160,7 @@
     "essai-stitch-v7/cuisine-engine.js": {
       "reason": "Portions fondées sur les catégories du foyer et changements validés de l’accès Grimoire.",
       "beforeSha256": "f08e1620773a3f12f079f4899dfcaea20a12dcd8deed12b97e6d1160b1754682",
-      "afterSha256": "4263307373ca066b77e14d030a98a415d6cebd731792f89973b44753e739594b",
+      "afterSha256": "be5d38e9b34486991516bf5b7950513965e3610be91c5214360da1bd1594fa5f",
       "patches": [
         {
           "line": 5,
@@ -201,6 +201,11 @@
           "line": 116,
           "before": "",
           "after": "    localCooking=null;\n"
+        },
+        {
+          "line": 163,
+          "before": "    const snapshotRecipe=r=>JSON.parse(JSON.stringify({id:r.id,name:r.name,category:r.category,servings:r.servings,minutes:r.minutes,thermomix:!!r.thermomix,ingredients:JSON.parse(JSON.stringify(r.ingredients)),steps:[...r.steps],importDetails:{durations:r.importDetails?.durations||{},ingredientIds:r.importDetails?.ingredientIds||[],stepDetails:(r.importDetails?.stepDetails||[]).map(({images,...detail})=>detail)}}));\n",
+          "after": "    const snapshotRecipe=r=>JSON.parse(JSON.stringify({id:r.id,name:r.name,category:r.category,servings:r.servings,minutes:r.minutes,thermomix:!!r.thermomix,ingredients:JSON.parse(JSON.stringify(r.ingredients)),steps:[...r.steps],importDetails:{durations:r.importDetails?.durations||{},ingredientIds:r.importDetails?.ingredientIds||[],ingredientWeightBases:r.importDetails?.ingredientWeightBases,stepDetails:(r.importDetails?.stepDetails||[]).map(({images,...detail})=>detail)}}));\n"
         },
         {
           "line": 188,
@@ -532,12 +537,12 @@
     "pwa-sw.js": {
       "reason": "Changement de source dans le périmètre de finalisation avant recette familiale.",
       "beforeSha256": "4ce22de862603a77aa52668268b21822ceb3aef7e35ada9ea1742df735806aad",
-      "afterSha256": "b06a8920fe2b316b057f35a71daa87d8513eacb7f40e16960804fb8e76369fce",
+      "afterSha256": "13a3226b82a2e1b028ada2915a72d63bbfa4cf61b775c50ff3b90dcde56ce0cc",
       "patches": [
         {
           "line": 5,
           "before": "const VERSION = 'b6d1a153906b027505c7378e';\n",
-          "after": "const VERSION = 'c338a057ac6a17cde0417692';\n"
+          "after": "const VERSION = '08b4adc51b606169b46f9fe3';\n"
         }
       ]
     },
