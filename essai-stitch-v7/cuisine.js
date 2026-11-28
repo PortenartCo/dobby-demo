@@ -294,9 +294,13 @@ window.DobbyCuisine = (() => {
       }
       $('#recipe-collection').value=ui.collection||'';
     }
-    const visible = data.privateLaunch
-      ? [...data.personalRecipes, ...(ui.filter==='fav' ? data.recipes.filter(recipe=>recipe.catalogue&&recipe.fav) : [])]
-      : data.recipes;
+    const offlineLibrary = data.privateLaunch && !navigator.onLine && window.DobbyRecipeOffline?.activeProjection();
+    const library = !data.privateLaunch ? data.recipes : offlineLibrary
+      ? data.suggestionRecipes.filter(recipe=>window.DobbyRecipeOffline.canCook(recipe.id))
+      : data.personalRecipes;
+    const visible = data.privateLaunch && !offlineLibrary && ui.filter==='fav'
+      ? [...library, ...data.recipes.filter(recipe=>recipe.catalogue&&recipe.fav)]
+      : library;
     const rows=visible.filter(recipe=>{
       if(hasCatalogue&&ui.collection&&(ui.collection==='personal'?(!data.customIds.includes(recipe.id)||recipe.catalogue):recipe.catalogue?.collection!==ui.collection))return false;
       if(recipe.removedAt||window.DobbyArchivesUI?.isArchived(recipe))return false;
@@ -307,7 +311,6 @@ window.DobbyCuisine = (() => {
     });
     replaceChildren(list,rows.map(recipe=>catalogueCard(sample,recipe,data)));if(!rows.length)list.append(empty('Aucune recette pour ces critères.'));$('#recipe-search').value=ui.query;grimoireSettings();
     const filters=$('#filters-container'),chipSample=clone('#filters-container button');filters.replaceChildren();
-    const library = data.privateLaunch ? data.personalRecipes : data.recipes;
     const specs=[['category','Desserts','Desserts'],['all','Toutes ('+library.length+')'],['fav','Favoris'],['tm5','Thermomix TM5'],['trad','Traditionnelles'],['fast','Rapides (< 30 min)'],['veg','Végétarien']];
     for(const category of [...new Set(library.map(r=>r.category).filter(Boolean))])if(category!=='Végétarien'&&!/^desserts?$/i.test(category))specs.push(['category',category,category]);
     for(const [filter,label,category]of specs){const chip=chipSample.cloneNode(false);chip.type='button';chip.textContent=label;chip.dataset.filter=filter;if(category)chip.dataset.category=category;bind(chip,'filter',{filter,...(category?{category}:{})});const active=category?ui.category===category:ui.filter===({fast:'quick',veg:'veggie'})[filter]||ui.filter===filter;chip.setAttribute('aria-pressed',String(!!active));filters.append(chip);}
