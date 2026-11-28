@@ -48,6 +48,10 @@ async function capture(page,name,width){
    const context=await browser.newContext({viewport:{width,height:900},hasTouch:true,isMobile:width<768,locale:'fr-BE',reducedMotion:'reduce'});
    await context.route('**/*',r=>r.request().url().startsWith(origin+'/')?r.continue():r.abort());
    await context.addInitScript(()=>{
+    window.addEventListener('beforeinstallprompt',event=>{
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    },true);
     if(!location.pathname.endsWith('/essai-stitch-v5-famille/index.html'))return;
     let state={phase:'signed-out',configured:true,authenticated:false,verified:false};
     const listeners=new Set(),emit=()=>{for(const listener of listeners)listener({...state});return {...state};};
@@ -65,8 +69,15 @@ async function capture(page,name,width){
    await page.goto(origin+'/essai-stitch-v7/famille.html#access');
    await page.getByRole('heading',{name:'Bienvenue dans DOBBY',exact:true}).waitFor();
    assert.equal(await page.locator('[data-e06-member]').count(),0,'Authentication has no fictional member picker');
+   const discover=page.getByRole('link',{name:'Découvrir DOBBY',exact:true});
+   assert.equal(await discover.getAttribute('href'),'https://dobby-decouverte.dobby-famille.workers.dev/?from=welcome');
+   await page.getByRole('button',{name:'Créer mon compte',exact:true}).waitFor();
+   await page.getByRole('button',{name:'Installer DOBBY sur mon téléphone',exact:true}).click();
+   const installation=page.getByRole('dialog',{name:'Installer DOBBY'});
+   await installation.waitFor();
+   await installation.getByRole('button',{name:'Fermer'}).click();
    await capture(page,'welcome',width);const welcomeMotion=await motion(page);
-   await page.getByRole('button',{name:'Continuer',exact:true}).click();await page.waitForFunction(()=>!window.DobbyAccess?.busy);
+   await page.getByRole('button',{name:'Se connecter',exact:true}).click();await page.waitForFunction(()=>!window.DobbyAccess?.busy);
    await page.getByRole('heading',{name:'Entrer dans DOBBY',exact:true}).waitFor();
    await capture(page,'login',width);const loginMotion=await motion(page);
    await page.getByRole('button',{name:'Mot de passe oublié',exact:true}).click();await page.waitForFunction(()=>!window.DobbyAccess?.busy);

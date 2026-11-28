@@ -95,7 +95,7 @@ Les chemins ci-dessous sont figés au candidat de référence. L’opérateur co
 | 1, si absent et compatible | [Runes lot 1](../runes-lot1/01-etendre-registre-v3.sql) | Sur le socle exact V3. Bonus, corrections et capital calculés avec le registre existant. Avant le lot 2, le writer et les capacités doivent correspondre aux empreintes exigées par son préflight. |
 | 2, si absent et compatible | [Runes lot 2](../runes-lot2/02-participations-recompenses.sql) | Sur le lot 1 exact. Participations et validations, récurrence, seuils, récompenses et table privée des surprises. Reconnaître l’état installé par les corps, les droits et la capacité `runesLot2:1` sous un compte autorisé. |
 | 3, si absent et compatible | [Comptes enfants 01](../comptes-enfants/01-restrict-child-access.sql) | Sur Famille, Storage et Runes lot 2 exacts. Ajoute la lecture projetée, le statut et la suspension, restreint la lecture brute et le bucket, et enveloppe les writers natifs. Atteste `childAccessProtocol:1`. Conserve la valeur des portes du socle. |
-| Indépendant, conditionnel | [Médias privés recettes 03](../catalogue-lot3/03-images-recettes.sql) puis [bilan 04](../catalogue-lot3/04-bilan-medias-prives.sql) | Utilise le writer du socle pour les médias WebP privés et le snapshot Recettes existant. Confirmer l’absence ou la conformité de `recipe_media` et des trois RPC avant intervention, si ce mode de photos est retenu. Les WebP éditoriaux livrés avec le catalogue suivent leur propre chemin. |
+| Installé le 28/11 après Enfants | [Médias avec garde Enfants 05](../catalogue-lot3/05-images-recettes-garde-enfants-installe.sql) et [bilan en lecture seule 04](../catalogue-lot3/04-bilan-medias-prives.sql) | Utilise le writer du socle pour les WebP privés et le snapshot Recettes. La lecture exige la garde canonique du module Recettes. Le projet familial dispose déjà du lot. Les WebP éditoriaux relèvent de Cloudflare. |
 
 Les empreintes SHA-256 des étapes encore candidates à vérifier sont les suivantes.
 
@@ -104,7 +104,7 @@ Les empreintes SHA-256 des étapes encore candidates à vérifier sont les suiva
 | Runes lot 1 | `44fd6a2418f9696ac180ce7086bc20c502e6f2e45704f3d891d4514a031b4184` |
 | Runes lot 2 | `99e8e69a7d2c867ecd511bbb00b218ae5f03c513fa9335806c7ed67d9523a9dc` |
 | Comptes enfants 01 | `2f37b959fbbb669e36e5516d720486c631e0db9e8ac0130b243dcf12581dd497` |
-| Médias privés recettes 03 | `52a321cf7c54ff24a2ef84a37369d86cfef4321dce09e11133af407d975077b8` |
+| Médias avec garde Enfants 05, exact installé | `8e9721a357246bd0bc576019acc840de71646bed6504cab1e3d7b52f18c31c36` |
 
 Les anciens contrôles de corps Famille/Missions s’interprètent au stade pour lequel ils ont été écrits. Après Runes et Enfants, vérifier les fonctions publiques et les corps natifs privés du candidat récent, ainsi que les droits effectifs. Les scripts historiques Stitch de liaison et désactivation, le contrôle métier `30-runtime-rollback.sql` et les scripts `roles-01` restent des références. Leur exécution ne fait pas partie de la reprise.
 

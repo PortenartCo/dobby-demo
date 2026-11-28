@@ -20,6 +20,11 @@ body[data-access-active] > main.access-main { box-sizing:border-box; width:100%;
 .access-field input:focus-visible,.access-avatar:focus-within,.access-button:focus-visible { outline:3px solid #f9bb5f; outline-offset:3px; }
 .access-button { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:48px; width:100%; box-sizing:border-box; padding:13px 18px; border:1px solid #f9bb5f; border-radius:13px; background:linear-gradient(#f9c56f,#dca146); color:#271208; font:700 16px/1.35 Literata,Georgia,serif; cursor:pointer; margin:6px 0; }
 .access-secondary { background:transparent; color:#e6bd7d; border-color:#7b5939; }
+.access-welcome-actions { display:grid; gap:10px; margin-block:14px; }
+.access-welcome-actions a { text-decoration:none; }
+.access-welcome-actions .access-button { margin:0; }
+.access-account-actions { display:grid; gap:10px; }
+@media (min-width:480px) { .access-account-actions { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 .access-button:disabled { opacity:.55; cursor:wait; }
 .access-button[data-unavailable] { cursor:not-allowed; }
 .access-tabs { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px; margin-top:20px; }

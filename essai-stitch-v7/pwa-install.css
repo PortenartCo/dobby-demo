@@ -47,6 +47,30 @@
   color: #f9bb5f;
 }
 
+.dobby-pwa-dialog .dobby-pwa-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.dobby-pwa-step .material-symbols-outlined {
+  flex: 0 0 24px;
+  color: #f9bb5f;
+}
+
+.dobby-pwa-install-control [hidden],
+.dobby-settings-offline[hidden] {
+  display: none !important;
+}
+
+.dobby-settings-device :is(a, button) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: fit-content;
+  text-decoration: none;
+}
+
 .dobby-pwa-update {
   position: fixed;
   z-index: 11010;

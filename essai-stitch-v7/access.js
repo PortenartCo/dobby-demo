@@ -197,9 +197,20 @@ window.DobbyAccess = (() => {
     if(view==='access-join'&&invitationToken){try {invitation=await account()[invitationType==='child-account'?'previewChildInvitation':'previewInvitation'](invitationToken);}catch {invitation=null;}}
   }
   function welcome() {
-    const copy=shell('Bienvenue dans DOBBY','Une maisonnée organisée, un peu de magie au quotidien.');
+    const copy=shell('Bienvenue dans DOBBY','Dobby vous ouvre les portes du Logis.');
     context.main.classList.add('access-welcome');
-    copy.append(el('p','Missions, repas, courses, événements, contrats et assurances : retrouvez les informations de votre foyer dans un même grimoire.','access-description'),button('Continuer',()=>go('access-auth',{mode:'login'})));
+    const actions=el('div','','access-welcome-actions');
+    const discovery=window.DobbyPWA?.discoveryLink('welcome','access-button');
+    if(discovery)actions.append(discovery);
+    const accountActions=el('div','','access-account-actions');
+    accountActions.append(
+      button('Créer mon compte',()=>go('access-auth',{mode:'signup'}),Boolean(discovery)),
+      button('Se connecter',()=>go('access-auth',{mode:'login'}),true),
+    );
+    actions.append(accountActions);
+    const install=window.DobbyPWA?.installControl('Installer DOBBY sur mon téléphone','access-button access-secondary');
+    if(install)actions.append(install);
+    copy.append(actions);
   }
   function authentication() {
     if(invitationType==='child-account'&&state().userId){void go('access-join');return;}
