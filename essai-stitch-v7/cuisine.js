@@ -453,7 +453,16 @@ window.DobbyCuisine = (() => {
     interactions--;
     if(interactions===0&&refreshRecipesPending){refreshRecipesPending=false;queueMicrotask(refreshSharedRecipes);}
   }
-  async function refresh() {if(!ready||interactions)return;interactions++;try{const access=childAccess();if((!access.restricted||access.active)&&ui.view.startsWith('shop')&&E.read().state.page!=='shop')E.page('shop');await render();}finally{releaseInteraction();}}
+  async function refresh() {
+    // The editor owns its live draft. Saving still checks the native edit snapshot.
+    if(!ready||interactions||['recipe-add','recipe-add-1'].includes(ui.view))return;
+    interactions++;
+    try{
+      const access=childAccess();
+      if((!access.restricted||access.active)&&ui.view.startsWith('shop')&&E.read().state.page!=='shop')E.page('shop');
+      await render();
+    }finally{releaseInteraction();}
+  }
   const sharedMutation=action=>{
     if(action==='e074-cook-next'&&E.offlineCookingActive())return false;
     return /^(pick|new-recipe|manual-recipe|favorite|plan-recipe|save-meal|cooked|move-meal|cancel-meal|save-recipe|save-tm|batch-commit|edit-recipe)$|^e07p01-(cook|cook-component|dessert|dessert-reuse|dessert-allocate|advance|advance-start|portions|move|prepared|cancel|confirm-move)$|^p01-save$|^e074-(plan|plan-confirm|plan-slot|plan-shift|remove|remove-confirm|restore|add-tm-step|cook-next)$|^e073-import-(commit|confirm)$/.test(action);
