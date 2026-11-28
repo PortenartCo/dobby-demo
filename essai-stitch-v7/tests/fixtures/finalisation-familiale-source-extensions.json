@@ -500,7 +500,7 @@
     "essai-stitch-v7/cuisine-p01.js": {
       "reason": "Portions du foyer dans le choix de repas et de dessert.",
       "beforeSha256": "3f708e02b7794c5906c068f0dd3ce3ad4b049e43f7f95dc158b2de41f5271a2c",
-      "afterSha256": "45f1a461c22eab0f03fac6ef14a711ef6bb72067bb16fd55139814e082403403",
+      "afterSha256": "d5757733cc35d3d6be2f028a4b70c510e3261b4470c0bd7b3c076565a09932a1",
       "patches": [
         {
           "line": 30,
@@ -523,12 +523,17 @@
           "after": "  const save=$('[data-p01-save]'),r=data.recipes.find(r=>r.id===ui.selected),total=Number(ui.adult)+Number(ui.children);if(save)save.disabled=!ui.p01Mode||!r||!ui.p01GuestsConfirmed||!Number.isFinite(Number(r.servings))||Number(r.servings)<=0||total<1||total>20;\n"
         },
         {
-          "line": 82,
+          "line": 78,
+          "before": "",
+          "after": "  window.DobbyArchivesUI?.authorizeRecipe('pick',data,ui);\n"
+        },
+        {
+          "line": 83,
           "before": "  else if(a==='p01-count')ui[el.dataset.key]=Math.max(0,Number(ui[el.dataset.key])+Number(el.dataset.delta));\n",
           "after": "  else if(a==='p01-count'){\n   ui[el.dataset.key]=Math.max(0,Number(ui[el.dataset.key])+Number(el.dataset.delta));\n   if(!ui.p01ExpectedMeal&&ui.p01Household.unknown)ui.p01GuestsConfirmed=false;\n  }\n  else if(a==='p01-confirm-guests')ui.p01GuestsConfirmed=true;\n"
         },
         {
-          "line": 93,
+          "line": 94,
           "before": "",
           "after": "   if(!ui.p01GuestsConfirmed)throw Error('Confirmez les convives avant de planifier ce repas.');\n"
         }
@@ -566,7 +571,7 @@
     "essai-stitch-v7/cuisine.js": {
       "reason": "Navigation TM5 canonique et raccordements Grimoire de la finalisation familiale.",
       "beforeSha256": "1c3ccd252f986edcbc848405e28c201d2c15947e2d0e9309f1d5af24e8dec3b7",
-      "afterSha256": "f1e49dce9a63024d0032bc187cdc2d09cc8e0f25e782c265b4e70472ddcec10a",
+      "afterSha256": "260913270372fd46e411e49f7ae989c4a5c7982ebdd5021e75366163570b5033",
       "patches": [
         {
           "line": 4,
@@ -689,7 +694,12 @@
           "after": "      if(event.target.closest('[data-offline-control]'))return;\n"
         },
         {
-          "line": 577,
+          "line": 571,
+          "before": "      if(event.target.id==='recipe-search'){ui.query=event.target.value;const query=ui.query,data=E.read(),scope=window.DobbyStitchV7.accountScope();Promise.resolve(window.DobbyRecipeImport?.hydrate?.(data.recipes,{E,steps:false})).then(()=>{if(scope===window.DobbyStitchV7.accountScope()&&ui.view==='recipes'&&query===ui.query){renderRecipes(data);gateSharedControls();}}).catch(error=>{console.error(error);notice(error.message,true);});}\n",
+          "after": "      if(event.target.id==='recipe-search'){\n        ui.query=event.target.value;\n        const query=ui.query,data=E.read(),scope=window.DobbyStitchV7.accountScope();\n        window.DobbyArchivesUI?.authorizeRecipe('recipes',data,ui);\n        Promise.resolve(window.DobbyRecipeImport?.hydrate?.(data.recipes,{E,steps:false})).then(()=>{\n          if(scope!==window.DobbyStitchV7.accountScope()||ui.view!=='recipes'||query!==ui.query)return;\n          window.DobbyArchivesUI?.authorizeRecipe('recipes',data,ui);\n          renderRecipes(data);\n          gateSharedControls();\n        }).catch(error=>{console.error(error);notice(error.message,true);});\n      }\n"
+        },
+        {
+          "line": 587,
           "before": "    window.addEventListener('popstate',()=>{const route=parseHash();open(route.view,{id:route.id,date:route.date,slot:route.slot,component:route.component},false).catch(error=>{console.error(error);notice(error.message,true);});});\n    const route=parseHash();await open(route.view,{id:route.id,date:route.date,slot:route.slot,component:route.component},false);ready=true;\n",
           "after": "    window.addEventListener('popstate',()=>{const route=parseHash();open(route.view,route,false).catch(error=>{console.error(error);notice(error.message,true);});});\n    await (await offlineReady)?.start();\n    const route=parseHash();await open(route.view,route,false);ready=true;\n"
         }
@@ -1048,12 +1058,12 @@
     "pwa-sw.js": {
       "reason": "Changement de source dans le périmètre de finalisation avant recette familiale.",
       "beforeSha256": "4ce22de862603a77aa52668268b21822ceb3aef7e35ada9ea1742df735806aad",
-      "afterSha256": "d3947ea552c09406abd73983dc3c02e5e51dd378280b988f6ca1e86be6badd6a",
+      "afterSha256": "6f9b70e40d32e34cc78ffe9dc7efb01717fe476071e542fb845a73941fb37b26",
       "patches": [
         {
           "line": 5,
           "before": "const VERSION = 'b6d1a153906b027505c7378e';\n",
-          "after": "const VERSION = '8cf49b5e962ddf4c49cb277f';\n"
+          "after": "const VERSION = 'fb1d52d96e98449c061c5fdc';\n"
         }
       ]
     },

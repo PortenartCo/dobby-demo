@@ -569,7 +569,17 @@ window.DobbyCuisine = (() => {
       if(childAccess().restricted&&!childAccess().active)return;
       if(window.DobbyCuisineP01?.input(event,{E,ui,render}))return;
       if(event.target.id==='recipe-collection'){ui.collection=event.target.value;void render();return;}
-      if(event.target.id==='recipe-search'){ui.query=event.target.value;const query=ui.query,data=E.read(),scope=window.DobbyStitchV7.accountScope();Promise.resolve(window.DobbyRecipeImport?.hydrate?.(data.recipes,{E,steps:false})).then(()=>{if(scope===window.DobbyStitchV7.accountScope()&&ui.view==='recipes'&&query===ui.query){renderRecipes(data);gateSharedControls();}}).catch(error=>{console.error(error);notice(error.message,true);});}
+      if(event.target.id==='recipe-search'){
+        ui.query=event.target.value;
+        const query=ui.query,data=E.read(),scope=window.DobbyStitchV7.accountScope();
+        window.DobbyArchivesUI?.authorizeRecipe('recipes',data,ui);
+        Promise.resolve(window.DobbyRecipeImport?.hydrate?.(data.recipes,{E,steps:false})).then(()=>{
+          if(scope!==window.DobbyStitchV7.accountScope()||ui.view!=='recipes'||query!==ui.query)return;
+          window.DobbyArchivesUI?.authorizeRecipe('recipes',data,ui);
+          renderRecipes(data);
+          gateSharedControls();
+        }).catch(error=>{console.error(error);notice(error.message,true);});
+      }
       if(event.target.id==='cu-date')ui.date=event.target.value;
       if(event.target.id==='prepNotes')ui.note=event.target.value;
     });

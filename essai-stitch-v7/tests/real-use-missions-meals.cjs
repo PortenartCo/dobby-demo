@@ -110,7 +110,8 @@ async function catalogue(browser) {
     '2026-12-02-midi': { id: 'toast', people: 2, status: 'prévu' },
     '2026-11-29-midi': { id: 'fixture-private-recipe', adult: 1, children: 0, status: 'prévu' } };
   const recipe = { id: 'fixture-private-recipe', name: 'Recette personnelle témoin', servings: 1, ingredients: [['Eau', 20, 'ml']], steps: ['Verser.'] };
-  const { context, page } = await boot(browser, 'index.html#recipes', { demoInitialized: true, planned: prior, customRecipes: [recipe] });
+  const denied = { ...recipe, id: 'fixture-other-household', name: 'Recette d’un autre foyer', householdId: 'fixture-other-house' };
+  const { context, page } = await boot(browser, 'index.html#recipes', { demoInitialized: true, planned: prior, customRecipes: [recipe, denied] });
   try {
     await page.waitForFunction(() => window.DobbyCuisine?.ready);
     await page.locator('#recipes-list').waitFor();
@@ -133,6 +134,9 @@ async function catalogue(browser) {
     });
     assert.equal(result.global.includes(result.id), false, 'global search does not enumerate the editorial collection');
     assert.equal(result.personal.includes(recipe.id), true);
+    await page.locator('#recipe-search').fill('autre foyer');
+    await page.locator('#recipes-list').getByText('Aucune recette pour ces critères.').waitFor();
+    assert.equal(await page.locator('[data-cu-recipe="'+denied.id+'"]').count(), 0);
     await page.goto(origin + root + 'index.html#recipe?id=' + encodeURIComponent(result.id));
     await page.getByRole('heading', {name: result.name, exact: true}).waitFor();
   } finally { await context.close(); }

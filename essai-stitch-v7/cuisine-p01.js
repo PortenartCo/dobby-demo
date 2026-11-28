@@ -76,6 +76,7 @@ window.DobbyCuisineP01=(()=>{'use strict';
  }
  async function action(a,el,context){
   if(!a.startsWith('p01-'))return false;c=context;data=c.E.read();const ui=c.ui;
+  window.DobbyArchivesUI?.authorizeRecipe('pick',data,ui);
   if(a==='p01-week-shift'){const delta=Number(el.dataset.delta);ui.p01WeekStart=dayAt(ui.p01WeekStart,delta);ui.date=dayAt(ui.date,delta);ui.p01CountsKey=null;resetSelection();}
   else if(a==='p01-current-week'){ui.p01WeekStart=monday(today());ui.date=today();ui.p01CountsKey=null;resetSelection();}
   else if(a==='p01-day'){ui.date=el.dataset.date;ui.p01CountsKey=null;resetSelection();}
