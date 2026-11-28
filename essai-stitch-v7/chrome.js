@@ -29,7 +29,15 @@ function syncAmbience(effects=lastEffects){
   }
   document.body.append(ambientLayer);
  }
- const scene=document.querySelector('main img[alt*="Dobby"]')?.parentElement;if(ambientScene!==scene){ambientScene?.classList.remove('e013-scene');ambientScene=scene;}ambientScene?.classList.add('e013-scene');
+ const frame=document.querySelector('main img[alt*="Dobby"]')?.parentElement;
+ let scene=frame?.parentElement;
+ // Keep the animated light outside the existing clipped artwork frame.
+ if(frame&&!scene.classList.contains('e013-art')){
+  scene=document.createElement('div');scene.className='e013-art';
+  frame.before(scene);scene.append(frame);
+ }
+ if(ambientScene!==scene){ambientScene?.classList.remove('e013-scene');ambientScene=scene;}
+ ambientScene?.classList.add('e013-scene');
 }
 // Loading may finish after mount/apply. Observe that transition itself so
 // resuming never depends on a later click, focus event or unrelated render.
