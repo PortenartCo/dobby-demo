@@ -161,8 +161,13 @@ async function voiceCases(page){
    await page.goto(origin+appPath+'/famille.html#chat',{waitUntil:'domcontentloaded'});await ready(page);await decoded(page);
    if(process.env.E02_BASELINE){await page.screenshot({path:path.join(out,`before-${width}.png`)});await context.close();continue;}
    await page.goto(origin+appPath+'/famille.html#chat',{waitUntil:'domcontentloaded'});await ready(page);await decoded(page);await page.evaluate(()=>scrollTo(0,0));
+   const illustration=page.locator('.e02-hero img');
+   assert.equal(await illustration.count(),1,'Chat shows a single illustration');
+   const visual=await illustration.evaluate(async image=>{await image.decode();return {url:image.src,width:image.naturalWidth,height:image.getBoundingClientRect().height};});
+   assert.equal(visual.url,origin+appPath+'/assets/remaining/41e997ebd3dbb0da.png');
+   assert.ok(visual.width>0&&visual.height>=160,'Original E02 illustration is decoded and visible');
    const geometry=await page.locator('[data-e02-voice-primary]').evaluate(frame=>{const r=frame.getBoundingClientRect(),button=frame.querySelector('button').getBoundingClientRect();return{top:r.top,bottom:r.bottom,buttonWidth:button.width,buttonHeight:button.height};});
-   assert.ok(geometry.top>=72&&geometry.bottom<500,'Primary voice visible immediately');assert.ok(geometry.buttonWidth>=140&&geometry.buttonHeight>=140,'large central voice target');
+   assert.ok(geometry.top>=72&&geometry.bottom<700,'Primary voice visible immediately');assert.ok(geometry.buttonWidth>=140&&geometry.buttonHeight>=140,'large central voice target');
    assert.match(await page.locator('[data-e02-voice-primary]').innerText(),/Maintenez appuyé pour parler/);
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
    await page.screenshot({path:path.join(out,`after-${width}.png`)});

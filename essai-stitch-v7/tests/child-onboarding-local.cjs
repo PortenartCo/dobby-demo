@@ -188,7 +188,7 @@ async function scenario(browser, width) {
     },first.memberId);
     assert.equal((await verified(c)).profile.magicProfile.houseId,'ravenclaw');
     await logout(c);
-    await button(c,'Continuer').click();
+    await button(c,'Se connecter').click();
     await button(c,'Mot de passe oublié').click();
     await field(c,'Adresse e-mail').fill(email('enfant-un'));
     await button(c,'Envoyer le lien de récupération').click();

@@ -1,6 +1,6 @@
 # Installer DOBBY V7
 
-L’action **Installer DOBBY** se trouve à la fin du Menu. Elle ouvre la proposition native quand le navigateur la met à disposition. Sinon elle donne les étapes adaptées à l’appareil. En mode autonome, le Menu retire cette action. Le manifeste utilise un nom, des icônes PNG standard et maskable, une icône Apple et des chemins relatifs. L’ouverture passe par l’accès natif habituel de DOBBY.
+L’action **Installer DOBBY** se trouve à l’écran de bienvenue, dans les Paramètres et à la fin du Menu. Elle ouvre la proposition native quand le navigateur la met à disposition ou donne les étapes adaptées à l’appareil. En mode autonome, l’accueil et les Paramètres confirment l’installation. Le manifeste utilise un nom, des icônes PNG standard et maskable, une icône Apple et des chemins relatifs. L’icône ouvre toujours l’accès natif de DOBBY.
 
 ## Compatibilité et vérifications
 
@@ -25,6 +25,12 @@ Les appels Auth, RPC et Storage restent réseau. Le cache ne prend ni les URL de
 Une nouvelle version prépare entièrement son cache avant activation. L’écran propose l’activation ou le report. Le rechargement conserve IndexedDB et le stockage local. L’activation retire seulement les anciens caches de cette même portée DOBBY V7. L’empreinte change quand l’inventaire, un fichier précaché ou la logique du worker change. Les icônes sont un monogramme original avec le Playfair Display et les couleurs DOBBY déjà utilisés par V7.
 
 Les historiques Santé restent soumis à la procédure de reprise avant la mise en service. Tant que l’ancien partage reste ouvert, le moteur natif peut conserver une valeur historique déjà reçue du serveur dans ses instantanés IndexedDB. Le cache d’installation ne reçoit aucun de ces instantanés. [Plan de reprise Santé](reprise-sante.md)
+
+## Déploiement derrière Cloudflare Access
+
+Le relais racine et les quatre écrans natifs V7 chargent le manifeste avec `crossorigin="use-credentials"` pour joindre le cookie Access à la requête de même origine.
+
+L’assembleur de la copie privée applique `credentials: 'same-origin'` aux requêtes de précache de `pwa-sw.js` puis ajoute un suffixe propre à la livraison. Les liens du manifeste sont déjà versionnés. Utiliser [la chaîne de livraison privée](../mise-en-service/finalisation.md) pour conserver ces adaptations et leurs empreintes.
 
 ## Recette locale
 

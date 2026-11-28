@@ -29,7 +29,15 @@ function syncAmbience(effects=lastEffects){
   }
   document.body.append(ambientLayer);
  }
- const scene=document.querySelector('main img[alt*="Dobby"]')?.parentElement;if(ambientScene!==scene){ambientScene?.classList.remove('e013-scene');ambientScene=scene;}ambientScene?.classList.add('e013-scene');
+ const frame=document.querySelector('main img[alt*="Dobby"]')?.parentElement;
+ let scene=frame?.parentElement;
+ // Keep the animated light outside the existing clipped artwork frame.
+ if(frame&&!scene.classList.contains('e013-art')){
+  scene=document.createElement('div');scene.className='e013-art';
+  frame.before(scene);scene.append(frame);
+ }
+ if(ambientScene!==scene){ambientScene?.classList.remove('e013-scene');ambientScene=scene;}
+ ambientScene?.classList.add('e013-scene');
 }
 // Loading may finish after mount/apply. Observe that transition itself so
 // resuming never depends on a later click, focus event or unrelated render.
@@ -70,7 +78,7 @@ function mount(){if(window.DobbyOnboarding?.chrome()){
  }}
  if(!template){apply();return;}
  let nav=document.querySelector('body > nav');if(!nav?.dataset.e01Chrome){const replacement=template.querySelector('nav').cloneNode(true);replacement.dataset.e01Chrome='true';const row=replacement.firstElementChild,source=[...row.children];row.replaceChildren();destinations.forEach(([label,icon,href],i)=>{const a=(source[i]||source[3]).cloneNode(true);a.href=href;a.dataset.e01Destination=String(i);a.removeAttribute('aria-current');a.removeAttribute('data-path');a.querySelector('.material-symbols-outlined').textContent=icon;a.querySelector('.material-symbols-outlined').setAttribute('aria-hidden','true');a.lastElementChild.textContent=label;a.setAttribute('aria-label',label);row.append(a);});if(nav)nav.replaceWith(replacement);else document.body.append(replacement);nav=replacement;}
- nav.hidden=false;const family=document.body.dataset.familyView,cuisine=document.body.dataset.cuisineView;const active=['menu','settings','settings-magic','memos','memo-edit','contacts','contact-edit','house','house-1','house-backup','equipment','equipment-edit','equipment-ai','maintenance','documents','documents-1','document-library','document','document-edit','contract','contract-1','contract-edit','contracts','backup','import-file','search'].includes(family)?5:family==='mission-edit'||document.body.dataset.dv7Screen==='missions'?1:cuisine?.startsWith('shop')?3:document.body.dataset.dv7Screen==='taverne'&&cuisine?2:document.body.dataset.dv7Screen==='traverse'&&!family?0:document.body.dataset.dv7Screen==='traverse'&&family==='salon'?0:4;
+ nav.hidden=false;const family=document.body.dataset.familyView,cuisine=document.body.dataset.cuisineView;const active=window.DobbyAdminAccess?.handles(family)||['menu','settings','settings-magic','memos','memo-edit','contacts','contact-edit','house','house-1','house-backup','equipment','equipment-edit','equipment-ai','maintenance','documents','documents-1','document-library','document','document-edit','contract','contract-1','contract-edit','contracts','backup','import-file','search'].includes(family)?5:family==='mission-edit'||document.body.dataset.dv7Screen==='missions'?1:cuisine?.startsWith('shop')?3:document.body.dataset.dv7Screen==='taverne'&&cuisine?2:document.body.dataset.dv7Screen==='traverse'&&!family?0:document.body.dataset.dv7Screen==='traverse'&&family==='salon'?0:4;
  for(const a of nav.querySelectorAll('a')){const index=Number(a.dataset.e01Destination),on=index===active;a.href=destinations[index][2];a.className=template.querySelectorAll('nav a')[on?0:1].className;if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');a.lastElementChild.className=template.querySelectorAll('nav a')[on?0:1].lastElementChild.className;}
  const footers=[...document.querySelectorAll('main .fixed.bottom-0,#fa-supplement .fixed.bottom-0,#cu-supplement .fixed.bottom-0')];document.documentElement.style.setProperty('--e01-footer-height',Math.max(0,...footers.map(el=>el.getBoundingClientRect().height))+'px');
  apply();

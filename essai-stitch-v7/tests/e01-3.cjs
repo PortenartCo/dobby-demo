@@ -3,6 +3,15 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
 const origin=process.env.DOBBY_TEST_ORIGIN||'http://127.0.0.1:8765',engine=process.env.DOBBY_E013_BROWSER||'chromium';
 const out=process.env.DOBBY_E013_EVIDENCE_DIR||path.resolve(__dirname,'../../docs/dobby-v7/evidence/e01-3');
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+const luminance=(page,png)=>page.evaluate(async encoded=>{
+ const bytes=Uint8Array.from(atob(encoded),char=>char.charCodeAt(0));
+ const bitmap=await createImageBitmap(new Blob([bytes],{type:'image/png'}));
+ const canvas=document.createElement('canvas');canvas.width=bitmap.width;canvas.height=bitmap.height;
+ const context=canvas.getContext('2d');context.drawImage(bitmap,0,0);bitmap.close();
+ const pixels=context.getImageData(0,0,canvas.width,canvas.height).data;
+ let sum=0;for(let i=0;i<pixels.length;i+=4)sum+=pixels[i]*.2126+pixels[i+1]*.7152+pixels[i+2]*.0722;
+ return sum/(pixels.length/4);
+},png.toString('base64'));
 (async()=>{
  fs.mkdirSync(out,{recursive:true});
  const browser=await (engine==='webkit'?webkit:chromium).launch(engine==='webkit'?{}:{executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',args:['--no-sandbox']});
@@ -18,6 +27,15 @@ const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
   const original=await business(),image=await page.locator('main img[alt*="Dobby"]').getAttribute('src');
   const cards=await page.locator('[data-e01-meal]').evaluate(el=>el.outerHTML);
   assert.equal(await star().getAttribute('aria-pressed'),'true','effects are initially enabled without a preference');await toggle();assert.equal(await star().getAttribute('aria-pressed'),'false');
+  // Exclude individual sparkles so this comparison isolates light applied to the artwork itself.
+  const muteParticles=await page.addStyleTag({content:'#e013-ambience,.magical-ripple,.magic-sparkle-dot{visibility:hidden!important}'});
+  const artwork=page.locator('main img[alt*="Dobby"]');
+  const artWithoutEffects=await artwork.screenshot({scale:'css'});
+  await toggle();await page.locator('.e013-scene').waitFor();
+  const artWithEffects=await artwork.screenshot({scale:'css'});
+  const [offLuminance,onLuminance]=await Promise.all([artWithoutEffects,artWithEffects].map(capture=>luminance(page,capture)));
+  assert.ok(Math.abs(offLuminance-onLuminance)<.5,`Effects preserve artwork brightness (${offLuminance.toFixed(3)} off, ${onLuminance.toFixed(3)} on)`);
+  await toggle();await muteParticles.evaluate(style=>style.remove());
   await page.screenshot({path:path.join(out,`${engine}-off-${width}.png`),scale:'css'});
   const start=Date.now();await toggle();
   await page.locator('#e013-ambience .e013-particle').first().waitFor({state:'visible',timeout:1900});
@@ -80,7 +98,7 @@ const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
   assert.equal(await business(),original,'only existing preferences changed; household data intact');
   const cadence=await page.evaluate(()=>new Promise(resolve=>{const gaps=[];let start=performance.now(),last=start;function tick(now){gaps.push(now-last);last=now;if(now-start<1200)requestAnimationFrame(tick);else{const sorted=gaps.slice(1).sort((a,b)=>a-b);resolve({frames:sorted.length,medianMs:sorted[Math.floor(sorted.length/2)],over50ms:sorted.filter(n=>n>50).length});}}requestAnimationFrame(tick);}));
   await toggle();assert.equal(await page.locator('#e013-ambience,.e013-scene,.magical-ripple,.magic-sparkle-dot').count(),0);await page.reload();await ready();assert.equal(await star().getAttribute('aria-pressed'),'false');
-  assert.deepEqual(errors,[]);results.push({engine,browserVersion:browser.version(),width,profile:width===390?'iPhone 13 emulated':'desktop',activationMs,particles:count,cadence,visibilityTest:'simulated visibilitychange; paused timelines measured',scrollTest:engine==='webkit'&&width===390?'programmatic; native wheel unavailable in mobile WebKit':'native wheel',touchInput:width===390,result:'PASS'});await context.close();console.log('E013_PASS',engine,width);
+  assert.deepEqual(errors,[]);results.push({engine,browserVersion:browser.version(),width,profile:width===390?'iPhone 13 emulated':'desktop',activationMs,particles:count,artworkLuminance:{off:offLuminance,on:onLuminance},cadence,visibilityTest:'simulated visibilitychange; paused timelines measured',scrollTest:engine==='webkit'&&width===390?'programmatic; native wheel unavailable in mobile WebKit':'native wheel',touchInput:width===390,result:'PASS'});await context.close();console.log('E013_PASS',engine,width);
  }}finally{await browser.close();}
  fs.writeFileSync(path.join(out,`checks-${engine}.json`),JSON.stringify(results,null,2)+'\n');
 })().catch(error=>{console.error(error);process.exitCode=1});

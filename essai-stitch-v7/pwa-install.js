@@ -5,11 +5,13 @@
 
   const scope = new URL('../', document.currentScript.src);
   const workerURL = new URL('pwa-sw.js', scope);
+  const discoveryURL = 'https://dobby-decouverte.dobby-famille.workers.dev/';
   const displayMode = window.matchMedia('(display-mode: standalone)');
   let deferredPrompt;
   let installed = false;
   let prompting = false;
   let installButton;
+  let helpTrigger;
   let help;
 
   const standalone = () => installed || displayMode.matches || navigator.standalone === true;
@@ -21,7 +23,7 @@
   window.addEventListener('appinstalled', () => {
     installed = true;
     deferredPrompt = undefined;
-    syncMenu();
+    syncEntryPoints();
   });
 
   function element(tag, text, className) {
@@ -45,10 +47,10 @@
       !/CriOS|FxiOS|EdgiOS|OPiOS|DuckDuckGo/i.test(agent);
 
     if (ios) return [
-      ...(!safari ? ['Ouvrez DOBBY dans Safari.'] : []),
-      'Touchez « Partager » dans la barre d’outils ou dans le menu « Plus » de Safari.',
-      'Choisissez « Sur l’écran d’accueil ». Au besoin, ouvrez « En voir plus » ou « Modifier les actions ».',
-      'Activez « Ouvrir comme app web » si l’option apparaît, puis touchez « Ajouter ».',
+      ...(!safari ? [{ icon:'explore', text:'Ouvrez DOBBY dans Safari.' }] : []),
+      { icon:'ios_share', text:'Touchez « Partager » dans la barre d’outils ou dans le menu « Plus » de Safari.' },
+      { icon:'add_box', text:'Choisissez « Sur l’écran d’accueil ». Au besoin, ouvrez « En voir plus » ou « Modifier les actions ».' },
+      { icon:'open_in_browser', text:'Activez « Ouvrir comme app web » si l’option apparaît, puis touchez « Ajouter ».' },
     ];
     if (safari && /Macintosh/i.test(agent)) return [
       'Cliquez sur le bouton « Partager » dans la barre d’outils de Safari.',
@@ -68,8 +70,9 @@
     ];
   }
 
-  function showHelp() {
-    if (standalone() || !installButton?.isConnected) return;
+  function showHelp(trigger) {
+    if (standalone() || !trigger?.isConnected) return;
+    helpTrigger = trigger;
     if (!help) {
       help = element('dialog', '', 'dobby-pwa-dialog');
       help.id = 'dobby-pwa-install-help';
@@ -77,12 +80,19 @@
       const title = element('h2', 'Installer DOBBY');
       title.id = 'dobby-pwa-install-title';
       const steps = element('ol');
-      steps.append(...installSteps().map(step => element('li', step)));
+      steps.append(...installSteps().map(step => {
+        if (typeof step === 'string') return element('li', step);
+        const row = element('li', '', 'dobby-pwa-step');
+        const icon = element('span', step.icon, 'material-symbols-outlined');
+        icon.setAttribute('aria-hidden', 'true');
+        row.append(icon, element('span', step.text));
+        return row;
+      }));
       const close = button('Fermer', 'dobby-pwa-primary');
       close.autofocus = true;
       close.addEventListener('click', () => help.close());
       help.addEventListener('close', () => {
-        if (installButton?.isConnected) installButton.focus({ preventScroll: true });
+        if (helpTrigger?.isConnected) helpTrigger.focus({ preventScroll: true });
       });
       help.append(title, steps, close);
       document.body.append(help);
@@ -90,11 +100,11 @@
     if (!help.open) help.showModal();
   }
 
-  async function startInstall() {
+  async function startInstall(trigger) {
     if (standalone() || prompting) return;
     const event = deferredPrompt;
     if (!event) {
-      showHelp();
+      showHelp(trigger);
       return;
     }
 
@@ -104,18 +114,76 @@
       await event.prompt();
       await event.userChoice;
     } catch {
-      showHelp();
+      showHelp(trigger);
     } finally {
       prompting = false;
     }
   }
 
-  function syncMenu() {
+  function installControl(label = 'Installer DOBBY', className = 'dobby-pwa-secondary') {
+    const container = element('div', '', 'dobby-pwa-install-control');
+    container.dataset.dobbyInstallControl = '';
+    const action = button(label, className);
+    action.setAttribute('aria-haspopup', 'dialog');
+    action.addEventListener('click', () => startInstall(action));
+    const state = element('p', 'DOBBY est déjà installé sur cet appareil.', 'dobby-pwa-installed');
+    state.setAttribute('role', 'status');
+    action.hidden = standalone();
+    state.hidden = !action.hidden;
+    container.append(action, state);
+    return container;
+  }
+
+  function discoveryLink(from, className = 'dobby-pwa-secondary') {
+    const link = element('a', 'Découvrir DOBBY', className);
+    const url = new URL(discoveryURL);
+    url.searchParams.set('from', from === 'settings' ? 'settings' : 'welcome');
+    link.href = url.href;
+    return link;
+  }
+
+  let offlineHost;
+  let disposeOffline;
+  function syncSettings() {
+    const body = document.body;
+    const settings = body?.dataset.familyView === 'settings' && body.querySelector(':scope > main.rg-settings-page');
+    if (offlineHost && (!settings || !settings.contains(offlineHost))) {
+      disposeOffline?.();
+      disposeOffline = undefined;
+      offlineHost = undefined;
+    }
+    if (!settings || settings.querySelector('[data-dobby-settings-device]')) return;
+    const panel = element('section', '', 'rg-settings-panel dobby-settings-device');
+    panel.dataset.dobbySettingsDevice = '';
+    panel.append(element('h2', 'Découverte et installation'), discoveryLink('settings'), installControl());
+    settings.append(panel);
+    if (!window.DobbyRecipeOfflineReady) return;
+    const host = element('section', '', 'rg-settings-panel dobby-settings-offline');
+    host.hidden = true;
+    offlineHost = host;
+    settings.append(host);
+    window.DobbyRecipeOfflineReady.then(api => {
+      if (host !== offlineHost || !host.isConnected || typeof api?.mountSettings !== 'function') return;
+      disposeOffline = api.mountSettings(host);
+      host.hidden = false;
+    }).catch(() => {
+      if (host !== offlineHost || !host.isConnected) return;
+      host.append(element('p', 'Les téléchargements ne sont pas disponibles sur cet appareil.'));
+      host.hidden = false;
+    });
+  }
+
+  function syncEntryPoints() {
+    for (const container of document.querySelectorAll('[data-dobby-install-control]')) {
+      container.firstElementChild.hidden = standalone();
+      container.lastElementChild.hidden = !standalone();
+    }
+    syncSettings();
     const body = document.body;
     const menu = body?.dataset.familyView === 'menu' && body.querySelector(':scope > main.rg-menu-page');
     if (!menu || standalone()) {
       installButton?.remove();
-      if (help?.open) help.close();
+      if (help?.open && (standalone() || !helpTrigger?.isConnected)) help.close();
       return;
     }
     if (!installButton) {
@@ -125,7 +193,7 @@
       const icon = element('span', 'install_mobile', 'rg-menu-icon material-symbols-outlined');
       icon.setAttribute('aria-hidden', 'true');
       installButton.append(icon, element('span', 'Installer DOBBY', 'rg-menu-label'));
-      installButton.addEventListener('click', startInstall);
+      installButton.addEventListener('click', () => startInstall(installButton));
     }
     if (installButton.parentElement !== menu) menu.append(installButton);
   }
@@ -245,17 +313,21 @@
   function init() {
     if (!['traverse', 'missions', 'famille', 'taverne'].includes(document.body.dataset.dv7Screen)) return;
     if (document.body.dataset.dv7Screen === 'famille') {
-      new MutationObserver(syncMenu).observe(document.body, {
+      new MutationObserver(records => {
+        if (records.some(record => record.target === document.body || record.target.matches?.('main'))) syncEntryPoints();
+      }).observe(document.body, {
         childList: true,
+        subtree: true,
         attributes: true,
         attributeFilter: ['data-family-view'],
       });
-      displayMode.addEventListener('change', syncMenu);
-      syncMenu();
+      displayMode.addEventListener('change', syncEntryPoints);
+      syncEntryPoints();
     }
     if (window.isSecureContext && 'serviceWorker' in navigator) registerWorker().catch(() => {});
   }
 
+  window.DobbyPWA = Object.freeze({discoveryLink, installControl});
   if (document.body) init();
   else document.addEventListener('DOMContentLoaded', init, { once: true });
 })();

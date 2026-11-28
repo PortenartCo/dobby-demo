@@ -83,8 +83,7 @@ async function check(name,{suffix='',session=false}={},verify){
   }
   await check('signup mismatch can be corrected by editing only the first password',{},async({page,native})=>{
    await page.getByRole('heading',{name:'Bienvenue dans DOBBY',exact:true}).waitFor();
-   await page.getByRole('button',{name:'Continuer',exact:true}).click();await page.waitForFunction(()=>!DobbyAccess.busy);
-   await page.getByRole('tab',{name:'Inscription',exact:true}).click();await page.waitForFunction(()=>!DobbyAccess.busy);
+   await page.getByRole('button',{name:'Créer mon compte',exact:true}).click();await page.waitForFunction(()=>!DobbyAccess.busy);
    await page.getByLabel('Adresse e-mail',{exact:true}).fill('fixture@example.test');
    await page.getByLabel('Mot de passe',{exact:true}).fill('TEST-OLD');await page.getByLabel('Confirmer le mot de passe',{exact:true}).fill('TEST-NEW');
    await page.getByRole('button',{name:'Créer mon compte',exact:true}).click();await page.waitForFunction(()=>!DobbyAccess.busy);

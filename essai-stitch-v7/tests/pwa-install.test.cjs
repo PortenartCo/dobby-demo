@@ -148,6 +148,25 @@ test('un aperçu de revue ne propose pas d’installation et ne crée pas de ser
   }
 });
 
+test('Paramètres propose une exploration séparée, une installation et un état autonome', async () => {
+  const context = await browser.newContext({ serviceWorkers: 'block' });
+  try {
+    const page = await context.newPage();
+    await page.addInitScript(() => Object.defineProperty(navigator,'standalone',{get:()=>true}));
+    await openMenu(page);
+    await page.evaluate(() => {
+      document.body.dataset.familyView='settings';
+      document.querySelector('main').outerHTML='<main class="rg-settings-page"><h1>Paramètres</h1></main>';
+    });
+    assert.equal(await page.getByRole('link',{name:'Découvrir DOBBY',exact:true}).getAttribute('href'),
+      'https://dobby-decouverte.dobby-famille.workers.dev/?from=settings');
+    await page.getByText('DOBBY est déjà installé sur cet appareil.').waitFor();
+    assert.equal(await installButton(page).count(),0);
+  } finally {
+    await context.close();
+  }
+});
+
 test('une mise à jour recharge automatiquement l’onglet qui l’accepte et propose de recharger les autres', async () => {
   const context = await browser.newContext();
   try {

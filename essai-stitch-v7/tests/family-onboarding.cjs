@@ -122,8 +122,7 @@ async function signup(page, email, width, invited = false) {
     await button(page, 'Créer mon compte pour rejoindre').click();
   } else {
     await page.goto(origin + '/');
-    await button(page, 'Continuer').click();
-    await page.getByRole('tab', { name: 'Inscription' }).click();
+    await button(page, 'Créer mon compte').click();
   }
   await field(page, 'Adresse e-mail').fill(email);
   await field(page, 'Mot de passe').fill(password);
@@ -184,7 +183,7 @@ async function logout(page) {
 }
 
 async function login(page, email, secret, refusal) {
-  await button(page, 'Continuer').click();
+  await button(page, 'Se connecter').click();
   await field(page, 'Adresse e-mail').fill(email);
   await field(page, 'Mot de passe').fill(secret);
   await button(page, 'Se connecter').click();
@@ -286,7 +285,7 @@ async function scenario(browser, width) {
     assert.equal((await rpc('accept_invitation', outsiderToken, acceptBody(invitation), 400)).code, '22023');
 
     await logout(b);
-    await button(b, 'Continuer').click();
+    await button(b, 'Se connecter').click();
     await button(b, 'Mot de passe oublié').click();
     await field(b, 'Adresse e-mail').fill(email('b'));
     await button(b, 'Envoyer le lien de récupération').click();

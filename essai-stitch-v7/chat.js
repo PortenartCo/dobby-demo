@@ -62,7 +62,13 @@ window.DobbyChat=(()=>{'use strict';
   prototypes={user:sourceThread.querySelector('.justify-end').cloneNode(true),dobby:sourceThread.querySelector('.justify-start').cloneNode(true),confirm:source.querySelector('#action-card-butternut')?.cloneNode(true)||primaryConfirmation?.cloneNode(true)};
   // Variant 2 remains a legacy route; the primary E02 composition always comes from Stitch 1.
   if(!prototypes.confirm){const fallback=sourceThread.querySelector('[id^="action-card"]');prototypes.confirm=fallback?.cloneNode(true);}
-  hero.replaceChildren(title);hero.classList.add('e02-hero');
+  const illustration=hero.querySelector('img'),artwork=illustration?.parentElement;
+  if(artwork){
+   const shade=artwork.querySelector(':scope > .bg-gradient-to-t');
+   artwork.replaceChildren(...[illustration,shade].filter(Boolean));
+   artwork.dataset.e02Hero='true';
+  }
+  hero.replaceChildren(...[artwork,title].filter(Boolean));hero.classList.add('e02-hero');
   thread=main.querySelector(variant?'#chat-stream':'#chat-thread');thread.dataset.e02Thread='true';thread.setAttribute('role','log');thread.setAttribute('aria-label','Conversation avec Dobby');thread.setAttribute('aria-live','polite');thread.setAttribute('aria-relevant','additions');
   input=document.querySelector(variant?'#chat-input':'#user-input');composer=input.closest('footer')||input.closest('.fixed');composer.dataset.e02Composer='true';composer.classList.add('e02-composer');composer.classList.remove('fixed','bottom-0','left-0','right-0');composer.style.cssText='';for(const nav of composer.querySelectorAll('nav'))nav.remove();
   for(const section of [...main.querySelectorAll('section')])if(section!==hero&&section!==thread)section.remove();for(const child of [...main.querySelectorAll(':scope > div > *')])if(child!==hero&&child!==thread&&child!==composer)child.remove();main.replaceChildren(hero,composer,thread);main.classList.add('e02-body');

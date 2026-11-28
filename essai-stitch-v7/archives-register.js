@@ -13,6 +13,10 @@
  function authorizeRecipe(view,data,ui){
   const ids=new Set(data.customIds||[]);
   data.recipes=data.recipes.filter(row=>{if(!ids.has(row.id))return true;try{api().get('recipes',row.id);return true;}catch{return false;}});
+  const allowedIds=new Set(data.recipes.map(row=>row.id));
+  for(const list of ['personalRecipes','suggestionRecipes','catalogueRecipes']){
+   if(Array.isArray(data[list]))data[list]=data[list].filter(row=>allowedIds.has(row.id));
+  }
   if(['recipe','cook','tm5'].includes(view)&&ids.has(ui.recipe)&&!data.recipes.some(row=>row.id===ui.recipe)){
    const main=document.querySelector('main');main.replaceChildren(el('h1','Recette introuvable ou accès indisponible'),el('p','Revenez aux Archives avec le compte et le foyer autorisés.'));return false;
   }

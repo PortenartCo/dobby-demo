@@ -18,7 +18,7 @@ window.DobbyMagicIdentity=(()=>{'use strict';
   for(const [field,idField,key]of [['magicHouseAlgorithm','magicHouseId','houseAlgorithmVersion'],['magicPatronusAlgorithm','magicPatronusId','patronusAlgorithmVersion']]){
    const source=key.replace('AlgorithmVersion','SelectionSource');
    if(Object.hasOwn(values,idField)){delete profile[key];if(values[idField])profile[source]='manual';else delete profile[source];}
-   if(Object.hasOwn(values,field)){if(!values[idField]||values[field]!=='e06-v1')throw Error('Version ou résultat confirmé invalide.');profile[key]=values[field];profile[source]='calculated';}
+   if(Object.hasOwn(values,field)){if(!values[idField]||!(field==='magicHouseAlgorithm'?['e06-v1','e06-v2']:['e06-v1']).includes(values[field]))throw Error('Version ou résultat confirmé invalide.');profile[key]=values[field];profile[source]='calculated';}
   }
   if(Object.hasOwn(values,'magicCeremony')){if(!['complete','deferred'].includes(values.magicCeremony))throw Error('État de cérémonie invalide.');profile.ceremonyStatus=values.magicCeremony;}
   result.magicProfile=profile;return result;

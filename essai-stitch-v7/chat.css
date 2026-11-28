@@ -4,6 +4,8 @@ body:is([data-family-view=chat],[data-family-view=chat-2]) > main{padding-bottom
 .e02-body{display:flex;flex-direction:column;gap:20px;min-width:0}
 .e02-hero{display:flex;flex-direction:column;align-items:center;gap:16px;margin:0;text-align:center;padding-top:8px}
 .e02-hero h1{font-size:24px;line-height:30px;margin:0}
+[data-e02-hero],body[data-dv7-screen] main.e02-body .e02-hero [data-e02-hero]{height:clamp(176px,24dvh,248px)!important;flex-shrink:0}
+[data-e02-hero] > img{object-fit:cover;object-position:center}
 .e02-voice-primary{display:flex;flex-direction:column;align-items:center;gap:14px;width:100%}
 .e02-hold-button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;width:156px;min-height:156px;border:3px solid #a67a35;border-radius:50%;background:radial-gradient(circle at 35% 25%,#f8d483,#d49b42);color:#27160a;font-size:16px;font-weight:700;box-shadow:0 4px 18px #0005;touch-action:none!important;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:pointer}
 .e02-hold-button .material-symbols-outlined{font-size:48px;line-height:1}

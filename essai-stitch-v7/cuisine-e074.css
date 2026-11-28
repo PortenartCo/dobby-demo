@@ -23,3 +23,5 @@ body.cu-active main.e074-recipe{display:block;padding:104px 16px 24px!important;
 @media(max-width:359px){.e074-timers{padding:12px}.e074-timers .cu-button{font-size:13px}.e074-step-nav button{font-size:13px!important}.e074-festin h2{font-size:20px}}
 
 .e074-cover-credit{font-size:.875rem;color:#dcc4a4;margin:-12px 0 20px}
+
+.e074-weight-basis { display:block; color:#d4c4b1; font:400 .8rem/1.4 Literata,Georgia,serif; }

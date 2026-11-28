@@ -14,15 +14,16 @@ window.DobbyCeremonies=(()=>{'use strict';
   const button=make('button',label,className);button.type='button';
   button.onclick=event=>{event.preventDefault();event.stopImmediatePropagation();run(task);};return button;
  }
- async function run(task){
+ async function run(task,answer){
   const session=current;if(!session||session.busy)return;
+  const position=answer?{answer,scrollTop:session.dialog.scrollTop}:null;
   session.busy=true;session.dialog.setAttribute('aria-busy','true');
   for(const control of session.dialog.querySelectorAll('button,input'))control.disabled=true;
   try{
    if(contextToken()!==session.context)throw Error('Le compte ou le foyer a changé. Fermez cette fenêtre avant de reprendre.');
    await window.DobbyRegister.lock(()=>{if(current===session&&contextToken()===session.context)return task();});
-   if(current===session)render();
-  }catch(error){if(current===session&&contextToken()===session.context){session.error=error.message;render();}}
+   if(current===session)render(position);
+  }catch(error){if(current===session&&contextToken()===session.context){session.error=error.message;render(position);}}
   finally{
    session.dialog.removeAttribute('aria-busy');
    if(current===session&&contextToken()!==session.context){session.busy=false;close();}
@@ -60,7 +61,7 @@ window.DobbyCeremonies=(()=>{'use strict';
   }
   const copy=make('p',kind==='house'?'Le Choixpeau écoute tes histoires. Découvre ta Maison grâce au questionnaire narratif, ou choisis celle qui te ressemble.':'Un gardien singulier t’attend parmi les douze Patronus. Laisse les questions révéler le tien, ou choisis-le dans le bestiaire.','dc-copy');
   const choices=make('div','','dc-paths');
-  choices.append(action('Passer le test',async()=>{await G.drafts.update(d=>{d.selection=null;d[kind]=[];d.done[kind]=false;d.index=0;d.step='onboarding-'+kind;});},'dc-button dc-primary'),action('Choisir directement',()=>G.go('onboarding-'+kind+'-gallery')));
+  choices.append(action('Passer le test',async()=>{await G.drafts.update(d=>{d.selection=null;d[kind]=[];if(kind==='house')delete d.scoringNotice;d.done[kind]=false;d.index=0;d.step='onboarding-'+kind;});},'dc-button dc-primary'),action('Choisir directement',()=>G.go('onboarding-'+kind+'-gallery')));
   current.panel.append(art,copy,choices,make('p',kind==='house'?'Six questions narratives · une question complémentaire si nécessaire':'Cinq questions narratives · une question complémentaire si nécessaire','dc-caption'));
  }
  function gallery(kind){
@@ -82,11 +83,13 @@ window.DobbyCeremonies=(()=>{'use strict';
   const next=action('Continuer',()=>G.next(kind),'dc-button dc-primary');next.disabled=!draft[kind][index];
   for(const answer of item.answers){
    const label=make('label','','dc-answer'),radio=make('input');radio.type='radio';radio.name='dobby-ceremony-answer';radio.value=answer.id;radio.checked=draft[kind][index]===answer.id;radio.required=true;
-   radio.onchange=()=>run(()=>G.answer(kind,index,answer.id));label.append(radio,make('span',answer.text));fieldset.append(label);
+   radio.onchange=()=>run(()=>G.answer(kind,index,answer.id),answer.id);label.append(radio,make('span',answer.text));fieldset.append(label);
   }
   form.onsubmit=event=>{event.preventDefault();if(!next.disabled)run(()=>G.next(kind));};
   const controls=make('div','','dc-actions');controls.append(action('Retour',()=>index?G.previous(kind):G.go('onboarding-'+kind+'-intro'),'dc-button dc-secondary'),next);
-  form.append(fieldset,controls);current.panel.append(progress,prompt,form);
+  form.append(fieldset,controls);current.panel.append(progress,prompt);
+  if(kind==='house'&&index===1&&draft.scoringNotice)current.panel.append(make('p',draft.scoringNotice,'dc-copy'));
+  current.panel.append(form);
  }
  function reveal(kind,draft){
   const manual=draft.selection?.kind===kind;
@@ -114,14 +117,16 @@ window.DobbyCeremonies=(()=>{'use strict';
   },'dc-button dc-primary'));
   current.panel.append(controls);
  }
- function render(){
+ function render(position=null){
   if(!current)return;
   const session=current,draft=G.drafts.read(),kind=draft.step.includes('patronus')?'patronus':'house';
   session.kind=kind;session.dialog.dataset.ceremonyKind=kind;session.panel.replaceChildren();
   if(draft.step.endsWith('-gallery'))gallery(kind);else if(draft.step==='onboarding-'+kind)question(kind,draft);else if(draft.step.endsWith('-result'))reveal(kind,draft);else intro(kind);
   if(session.error){const error=make('p',session.error,'dc-error');error.setAttribute('role','alert');session.panel.append(error);session.error='';}
-  session.dialog.scrollTop=0;
-  session.panel.querySelector('h1')?.setAttribute('tabindex','-1');session.panel.querySelector('h1')?.focus({preventScroll:true});
+  const heading=session.panel.querySelector('h1');heading?.setAttribute('tabindex','-1');
+  const radio=position&&session.panel.querySelector('input[name=dobby-ceremony-answer][value="'+CSS.escape(position.answer)+'"]');
+  (radio||heading)?.focus({preventScroll:true});
+  session.dialog.scrollTop=radio?position.scrollTop:0;
  }
  async function open({memberId,kind='house',auto=false}={}){
   if(opening)return opening;

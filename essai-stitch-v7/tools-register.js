@@ -56,7 +56,9 @@
   const runes=q('#custom-runes');runes.disabled=false;runes.name='customRunes';runes.value=row?.customRunes??'';runes.placeholder='Nombre entier, zéro accepté';runes.inputMode='numeric';runes.pattern='[0-9]+';runes.closest('div').classList.add('e04-runes');q('label[for="custom-runes"]').textContent='Runes personnalisées';
   function rewardUI(){for(const input of all('[name=effort]',deadline))input.required=!runes.value;runes.setCustomValidity(runes.value&&!/^\d+$/.test(runes.value)?'Saisissez un entier positif ou nul.':'');}
   runes.addEventListener('input',()=>{for(const input of all('[name=effort]',deadline))input.checked=false;rewardUI();});for(const input of all('[name=effort]',deadline))input.addEventListener('change',()=>{runes.value='';rewardUI();});
-  runes.closest('div').after(el('p','Une seule récompense totale, partagée uniquement entre les participants réels. Partage multi-personnes en attente de validation serveur pour un foyer synchronisé.','e04-availability'));
+  const sharing=el('p','','e04-availability');sharing.dataset.missionSharing='';sharing.setAttribute('role','status');
+  runes.closest('div').after(el('p','Une seule récompense totale, partagée entre les participants réels.','e04-availability'));
+  form.prepend(sharing);
   const time=q('#time-display'),dateRow=time.parentElement.parentElement.parentElement;time.parentElement.parentElement.remove();dateRow.classList.add('e04-date-row');due.type='date';due.name='due';due.value=row?.due||'';due.readOnly=Boolean(row?.recurrence||row?.seriesId);due.lang='fr-BE';due.setAttribute('aria-label','Date limite de la mission');due.previousElementSibling.textContent='Date limite';
   const dateBlock=dateRow.parentElement;dateBlock.querySelector('label').replaceChildren(document.createTextNode('Pour quand faut-il terminer la mission ?'));
   const dateButtons=all('.quick-date-btn',deadline),dateLabels=['Pas de date limite',"Aujourd'hui",'Demain','Choisir une date'];dateButtons.forEach((b,index)=>{b.textContent=dateLabels[index];b.classList.remove('bg-primary','text-on-primary','font-bold','shadow-sm');bind(b,'rg-mission-date',{value:['none','today','tomorrow','precise'][index]});b.disabled=due.readOnly;});
@@ -120,6 +122,7 @@
    });
   }
   filterMenu();
+  if(window.DobbyAdminAccess?.enabled())void window.DobbyAdminAccess.decorateMenu({...c,filterMenu});
  }
  function filterMenu(){const clear=q('#clear-search-btn');if(clear)clear.hidden=!menuQuery;const needle=menuQuery.trim().toLocaleLowerCase('fr').normalize('NFD').replace(/[\u0300-\u036f]/g,'');let count=0;for(const card of all('#menu-sections .module-item')){const label=q('.rg-menu-label',card).textContent.toLocaleLowerCase('fr').normalize('NFD').replace(/[\u0300-\u036f]/g,'');card.hidden=!label.includes(needle);if(!card.hidden)count++;}q('#no-module-found').hidden=count>0;}
  function settings(){
@@ -130,6 +133,10 @@
    const icon=el('span',glyph,'rg-menu-icon material-symbols-outlined'),chevron=el('span','chevron_right','rg-menu-chevron material-symbols-outlined'),copy=el('span','','rg-settings-copy');icon.setAttribute('aria-hidden','true');chevron.setAttribute('aria-hidden','true');copy.append(el('span',label,'rg-menu-label'),el('span',subtitle,'rg-settings-description'));card.append(icon,copy,chevron);cards.append(card);
   }
   c.main.replaceChildren(title,description,cards);settingsSync();
+  const recovery=el('section','','rg-settings-recovery');
+  recovery.hidden=true;
+  c.main.append(recovery);
+  window.DobbyShoppingUI?.mountSettings(recovery,{contextual:true});
  }
  function settingsSync(){
   if(document.body.dataset.familyView!=='settings')return;

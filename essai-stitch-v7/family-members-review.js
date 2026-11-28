@@ -115,7 +115,21 @@ window.DobbyFamilyMembersReview=(()=>{'use strict';
   const appearance=make('fieldset','','fam-member-appearance');appearance.disabled=!allowed;appearance.append(make('legend','Avatar','fam-section-title'));
   const avatarLabel=make('label','Choisir un avatar','fam-field'),avatar=make('select');avatar.id='member-avatar';avatar.name='avatar';
   for(const value of [...new Set([draft.avatar,...(pet?['🐾','🐈','🐕','🐇','🐦','🐢']:['👤','👧','👦','🧒','👶','👩','👨'])])])avatar.add(new Option(value,value));avatar.value=draft.avatar;avatarLabel.append(avatar);appearance.append(avatarLabel);
-  if(!pet){const portraitLabel=make('label','Portrait illustré','fam-field'),portrait=make('select');portrait.id='member-portrait';portrait.name='magicAvatarId';portrait.add(new Option('Utiliser l’avatar choisi',''));for(const row of window.DobbyMagicIdentity?.avatars||[])portrait.add(new Option(row.name,row.id));portrait.value=draft.magicProfile?.avatarId||'';portraitLabel.append(portrait);appearance.append(portraitLabel);}
+  if(!pet){
+   const catalogue=window.DobbyMagicIdentity?.avatars.filter(row=>row.available)||[];
+   const selected=catalogue.find(row=>row.id===draft.magicProfile?.avatarId)?.id||'';
+   const portraits=make('fieldset','','fam-member-portraits'),grid=make('div','','access-avatar-grid');
+   portraits.id='member-portrait';portraits.append(make('legend','Portrait illustré'));
+   const choice=value=>Object.assign(make('input'),{type:'radio',name:'magicAvatarId',value,checked:value===selected});
+   const fallback=make('label','','fam-portrait-default');fallback.append(choice(''),'Utiliser l’avatar choisi');
+   for(const row of catalogue){
+    const label=make('label','','access-avatar');
+    const art=window.DobbyMemberAvatar.create({magicProfile:{avatarId:row.id}},{className:'access-avatar-image'});
+    art.setAttribute('aria-hidden','true');
+    label.append(choice(row.id),art,make('span',row.name,'access-avatar-name'));grid.append(label);
+   }
+   portraits.append(fallback,grid);appearance.append(portraits);
+  }
   form.append(appearance);
   const notes=make('fieldset','','fam-member-notes');notes.disabled=!allowed;notes.append(make('legend',pet?'Notes du gardien':'Informations utiles','fam-section-title'));field(notes,'member-notes','notes',pet?'Notes (facultatives)':'Informations utiles et notes (facultatives)',draft.notes,{maxLength:4000,rows:4});form.append(notes);
   if(ui.memberNew&&!pet)form.append(make('p','Après l’enregistrement, accompagnez l’enfant pour découvrir sa Maison puis son Patronus : questionnaires natifs ou choix direct, sans créer de compte.','fam-muted'));

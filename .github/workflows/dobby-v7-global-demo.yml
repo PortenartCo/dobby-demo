@@ -35,7 +35,10 @@ jobs:
         run: |
           node --test essai-stitch-v7/tests/global-build.test.cjs \
             essai-stitch-v7/tests/global-launch-*.test.cjs \
-            essai-stitch-v7/tests/global-roles.test.cjs
+            essai-stitch-v7/tests/global-roles.test.cjs \
+            essai-stitch-v7/tests/discovery-build.test.cjs \
+            essai-stitch-v7/tests/discovery-plan.test.cjs \
+            essai-stitch-v7/tests/discovery-worker.test.mjs
       - name: Construire et rejouer sur une origine loopback isolée
         env:
           DOBBY_GLOBAL_LAUNCH_EVIDENCE: ${{ runner.temp }}/dobby-global-launch/evidence
@@ -63,6 +66,32 @@ jobs:
           node essai-stitch-v7/tests/global-launch-browser.cjs
           node essai-stitch-v7/tests/global-launch-reset.cjs | tee "$DOBBY_GLOBAL_LAUNCH_EVIDENCE/reinitialisation.log"
           node essai-stitch-v7/tests/global-launch-origin.cjs
+      - name: Rejouer l’initiation et vérifier le foyer témoin
+        env:
+          DOBBY_DISCOVERY_BASE: http://127.0.0.1:8784/
+          DOBBY_DISCOVERY_WITNESS: http://127.0.0.1:8785/
+          DOBBY_DISCOVERY_EVIDENCE: ${{ runner.temp }}/dobby-global-launch/evidence/decouverte
+        run: |
+          set -euo pipefail
+          export CHROMIUM_PATH="$(command -v google-chrome || command -v chromium)"
+          bundle="$RUNNER_TEMP/dobby-global-launch/discovery"
+          mkdir -p "$DOBBY_DISCOVERY_EVIDENCE"
+          node scripts/build-dobby-global-review.cjs --scenario launch --output "$bundle" \
+            --discovery-origin "$DOBBY_DISCOVERY_BASE" --discovery-app-origin "$DOBBY_DISCOVERY_WITNESS"
+          cp "$bundle/review-manifest.json" "$bundle/demo-data-manifest.json" "$DOBBY_DISCOVERY_EVIDENCE/"
+          log="$DOBBY_DISCOVERY_EVIDENCE/serveur.log"
+          node scripts/serve-dobby-global-demo.cjs --bundle "$bundle" --port 8784 > "$log" 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for attempt in {1..30}; do
+            if grep -q '^GLOBAL_DEMO_LOCAL ' "$log"; then break; fi
+            if ! kill -0 "$server" 2>/dev/null; then cat "$log"; exit 1; fi
+            sleep 1
+          done
+          grep -q '^GLOBAL_DEMO_LOCAL ' "$log"
+          python3 scripts/verify-dobby-global-http.py --base "$DOBBY_DISCOVERY_BASE" \
+            --bundle "$bundle" --output "$DOBBY_DISCOVERY_EVIDENCE/integrite-http.json"
+          node essai-stitch-v7/tests/discovery-browser.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

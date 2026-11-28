@@ -3,7 +3,12 @@ window.DobbyCuisineEngine = (() => {
   'use strict';
   const win = () => document.getElementById('dv7-engine').contentWindow;
   const childAccess=()=>window.DobbyStitchV7?.childAccess();
-  let childCooking=null;
+  let localCooking=null;
+  const offlineCookingAllowed=id=>window.DobbyRecipeOffline?.canCook(id)===true;
+  function currentLocalCooking(){
+    return localCooking&&localCooking.scope===window.DobbyStitchV7?.accountScope?.() ? localCooking : null;
+  }
+  const offlineCookingActive=()=>currentLocalCooking()?.offline===true;
   const evaluate = (code, values = {}) => win().eval(`(function(p){${code}})(${JSON.stringify(values)})`);
   const field = (name, value) => {
     const input = win().document.getElementById(name);
@@ -16,20 +21,20 @@ window.DobbyCuisineEngine = (() => {
     button.click();
   };
   function page(page, detail = null) {
-    childCooking=null;
+    localCooking=null;
     evaluate('st.extraPage=""; st.detail=p.detail; st.page=p.page; st.cook=false; st.tmEditor=false; st.tmView=false; render();', { page, detail });
   }
   function read(mealContext=null) {
     const access=childAccess();
     if(access?.restricted&&!access.active)return {
       state:{planned:{},tmAdaptations:{},famHealth:[],sharedHealthVisits:[],familyDocs:[]},
-      recipes:[],customIds:[],baseIds:[],draft:[],pending:0,batch:null,detailPortions:0,mealStatus:null
+      recipes:[],personalRecipes:[],customIds:[],baseIds:[],draft:[],pending:0,batch:null,detailPortions:0,mealStatus:null
     };
     const data = evaluate('return {state:JSON.parse(JSON.stringify(st)),recipes:JSON.parse(JSON.stringify(allRecipes())),customIds:custom.map(r=>r.id),baseIds:BASE.map(r=>r.id),draft:shoppingDraft(),pending:pendingMeals().length,batch:batchCandidate,detailPortions:st.detail?(Object.values(st.planned).find(m=>m.id===st.detail)?portionCount(Object.values(st.planned).find(m=>m.id===st.detail)):st.people):st.people};');
     window.DobbyHealthRuntime?.filterHistoricalState(data.state);
-    if(childAccess()?.restricted){
-      const cooking=childAccess().active&&childCooking?.scope===window.DobbyStitchV7.accountScope()?childCooking:null;
-      Object.assign(data.state,{cook:!!cooking,cookMeal:null,cookStep:cooking?.index||0,cookMethod:cooking?.method||null});
+    const cooking = currentLocalCooking();
+    if(access?.restricted || cooking){
+      Object.assign(data.state,{cook:!!cooking,cookMeal:null,cookStep:cooking?.index||0,cookMethod:cooking?.method||null,offlineCooking:Boolean(cooking?.offline)});
       if(cooking)data.state.detail=cooking.id;
     }
     data.state.tmAdaptations||={};
@@ -38,6 +43,11 @@ window.DobbyCuisineEngine = (() => {
     if(batch?.recipeSnapshot&&batch.recipeId===(mealContext?record?.id:data.state.detail)){const at=data.recipes.findIndex(r=>r.id===batch.recipeId);if(at>=0)data.recipes[at]={...data.recipes[at],...batch.recipeSnapshot};if(batch.tm5Snapshot)data.state.tmAdaptations[batch.recipeId]=batch.tm5Snapshot;else delete data.state.tmAdaptations[batch.recipeId];data.preparationVersion=true;}
     for(const recipe of data.recipes){const details=data.state.tmAdaptations?.[recipe.id]?.stepDetails;if(details?.length)recipe.importDetails={...(recipe.importDetails||{}),stepDetails:[...(recipe.importDetails?.stepDetails||[]).filter(d=>d.method!=='tm5'),...details]};}
     data.removedIds=data.recipes.filter(r=>r.removedAt).map(r=>r.id);data.catalogueRecipes=data.recipes.filter(r=>!r.removedAt&&!r.archive?.archivedAt);
+    const personal = evaluate('return {privateLaunch:PRIVATE_DOBBY_LAUNCH, ids:allRecipes().filter(recipeInPersonalGrimoire).map(recipe=>recipe.id)};');
+    const personalIds = new Set(personal.ids);
+    data.privateLaunch = personal.privateLaunch;
+    data.personalRecipes = data.recipes.filter(recipe => personalIds.has(recipe.id));
+    data.suggestionRecipes = data.recipes.filter(recipe => recipe.catalogue || personalIds.has(recipe.id));
     if (data.state.page === 'shop') {
       const d = win().document;
       data.shared = {
@@ -58,13 +68,25 @@ window.DobbyCuisineEngine = (() => {
   const amount = (quantity, people, base) => evaluate('return amount(p.quantity,p.people,p.base);', { quantity, people, base });
   const portions = (adult, children, childFactor = 0.65) => evaluate('return portionCount({adult:p.adult,children:p.children,childFactor:p.childFactor});', { adult, children, childFactor });
   function familyCounts() {
-    return evaluate(`const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Brussels',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()),part=name=>parts.find(x=>x.type===name).value,day=part('year')+'-'+part('month')+'-'+part('day'),at=new Date(day+'T12:00:00'),rows=Array.isArray(st.familyMembers)?st.familyMembers:[],members=[...new Map(rows.filter(m=>m&&typeof m==='object').map((m,i)=>[m.id||'position-'+i,m])).values()];
-      if(!members.length)return {adult:Math.max(0,Number(st.adult)||0),children:Math.max(0,Number(st.children)||0),babies:0,unknown:0,total:Math.max(0,Number(st.adult)||0)+Math.max(0,Number(st.children)||0),source:'preferences'};
-      const counts={adult:0,children:0,babies:0,unknown:0,total:0,source:'family'};
-      for(const member of members){const value=member.birthdate,born=typeof value==='string'&&/^\\d{4}-\\d{2}-\\d{2}$/.test(value)?new Date(value+'T12:00:00'):null;let age=null;
-        if(born&&Number.isFinite(born.getTime())&&[born.getFullYear(),String(born.getMonth()+1).padStart(2,'0'),String(born.getDate()).padStart(2,'0')].join('-')===value){age=at.getFullYear()-born.getFullYear();if(at.getMonth()<born.getMonth()||at.getMonth()===born.getMonth()&&at.getDate()<born.getDate())age--;if(age<0||age>130)age=null;}
-        if(age===null){counts.adult++;counts.unknown++;}else if(age<3)counts.babies++;else if(age<18)counts.children++;else counts.adult++;
-      }counts.total=counts.adult+counts.children;return counts;`);
+    return evaluate(`
+      const rows=Array.isArray(st.familyMembers)?st.familyMembers:[];
+      const members=[...new Map(rows.filter(m=>m&&typeof m==='object').map((m,i)=>[m.id||'position-'+i,m])).values()];
+      const counts={adult:0,children:0,babies:0,animals:0,unknown:0,total:0,source:'family'};
+      if(!members.length){
+        counts.adult=Math.max(0,Number(st.adult)||0);
+        counts.children=Math.max(0,Number(st.children)||0);
+        counts.source='preferences';
+      }
+      for(const member of members){
+        const eligibility=window.DobbyFamilyMembers?.mealEligibility(member);
+        if(eligibility==='adult')counts.adult++;
+        else if(eligibility==='child')counts.children++;
+        else if(eligibility==='excluded')counts[member.memberCategory==='baby'?'babies':'animals']++;
+        else counts.unknown++;
+      }
+      counts.total=counts.adult+counts.children;
+      return counts;
+    `);
   }
   // The native reserve is the existing, user-declared `have` map. A shopping
   // omission is not stock, and no generator or second ingredient store is added.
@@ -82,19 +104,22 @@ window.DobbyCuisineEngine = (() => {
     return evaluate('return st.page==="plan" && st.planned[st.day+"-"+st.slot]?.id===p.id;', values);
   }
   function cookAt(id,index=null,method='classic',meal=null,standalone=false) {
-    if(read().customIds.includes(id))win().DobbyArchiveSources?.get('recipes',id);
-    if(childAccess()?.restricted){
-      if(!childAccess().active||meal)throw Error('Les données partagées sont en lecture seule pour ce profil.');
+    const current = currentLocalCooking(), access = childAccess();
+    const offline = offlineCookingAllowed(id) || Boolean(current?.offline && current.id === id);
+    if(read().customIds.includes(id)&&!offline)win().DobbyArchiveSources?.get('recipes',id);
+    if(access?.restricted || offline){
+      if(access?.restricted&&(!access.active||meal))throw Error('Les données partagées sont en lecture seule pour ce profil.');
       const data=read(),recipe=data.catalogueRecipes.find(row=>row.id===id);
       if(!recipe)throw Error('Recette introuvable.');
       const steps=['classic','tm5'].includes(method)&&window.DobbyCuisineE074?.methods(recipe,data)?.[method];
       if(!steps?.length)throw Error('Cette méthode de préparation n’est pas disponible.');
       const scope=window.DobbyStitchV7.accountScope();
-      const next=index??(childCooking?.scope===scope&&childCooking.id===id&&childCooking.method===method?childCooking.index:0);
+      const next=index??(current?.id===id&&current.method===method?current.index:0);
       if(!Number.isInteger(next)||next<0||next>=steps.length)throw Error('Étape de préparation invalide.');
-      childCooking={scope,id,method,index:next};
+      localCooking={scope,id,method,index:next,offline};
       return {id,index:next,method};
     }
+    localCooking=null;
     if(meal)componentKey(meal);
     return transaction(`const requested=(p.standalone?null:p.meal||(st.cook&&st.detail===p.id?st.cookMeal:null)),requestedKey=requested?requested.date+'-'+requested.slot+(requested.component==='dessert'?'-dessert':''):null,priorBatch=requested?.component==='dessert'?preparationRegistry()?.batches[st.planned[requestedKey]?.dessertPreparationId]:null,r=priorBatch?.recipeSnapshot||getR(p.id),adaptation=priorBatch?priorBatch.tm5Snapshot:recipeTM5(p.id);if(!r)throw Error('Recette introuvable.');if(!['classic','tm5'].includes(p.method))throw Error('Méthode de préparation invalide.');const steps=p.method==='tm5'?(adaptation?.steps||(r.thermomix?r.steps:null)):(r.thermomix?null:r.steps);if(!steps?.length)throw Error('Cette méthode de préparation n’est pas disponible ; complétez ses étapes.');if(p.index!==null&&(!Number.isInteger(p.index)||p.index<0||p.index>=steps.length))throw Error('Étape de préparation invalide.');st.cookProgress||={};if(typeof st.cookProgress!=='object'||Array.isArray(st.cookProgress))throw Error('Progression de cuisson invalide.');const context=(p.standalone?null:p.meal||(st.cook&&st.detail===p.id?st.cookMeal:null));if(context){const key=context.date+'-'+context.slot+(context.component==='dessert'?'-dessert':''),record=st.planned[key];if(!record||record.id!==p.id||record.status==='annulé')throw Error('Ce repas a changé. Actualisez le planning.');if(Object.prototype.hasOwnProperty.call(context,'expectedMeal')&&JSON.stringify(record)!==JSON.stringify(context.expectedMeal))throw Error('Ce repas a changé. Actualisez le planning.');let batch=null;if(context.component==='dessert'){batch=ensurePreparation(key);if(context.expectedBatch&&JSON.stringify(batch)!==JSON.stringify(context.expectedBatch))throw Error('La préparation dessert a changé pendant la cuisine.');if(batch.status==='prepared')throw Error('Ce dessert est déjà préparé. Utilisez ses portions disponibles.');}st.cookMeal={...context,key,id:p.id,expectedMeal:JSON.parse(JSON.stringify(st.planned[key])),...(batch?{batchId:batch.id,expectedBatch:JSON.parse(JSON.stringify(batch))}:{})};}else st.cookMeal=null;const progressKey=st.cookMeal?.batchId?st.cookMeal.batchId+'|'+p.id:st.cookMeal?st.cookMeal.key+'|'+p.id:p.id,progress=st.cookProgress[progressKey]||{},saved=progress[p.method],index=p.index===null?(Number.isInteger(saved)&&saved>=0?Math.min(saved,steps.length-1):0):p.index;st.cookProgress[progressKey]={...progress,[p.method]:index};st.extraPage='';st.detail=p.id;st.page='recipes';st.cook=true;st.cookStep=index;st.cookMethod=p.method;st.tmEditor=false;st.tmView=false;result={id:p.id,index,method:p.method};`,{id,index,method,meal,standalone});
   }
@@ -141,7 +166,7 @@ window.DobbyCuisineEngine = (() => {
     const allocations=(id,except=null)=>Object.entries(st.planned).filter(([key,m])=>key!==except&&/^\\d{4}-\\d{2}-\\d{2}-(midi|soir)-dessert$/.test(key)&&m?.status!=='annulé'&&m?.dessertPreparationId===id);
     const allocated=(id,except=null)=>allocations(id,except).reduce((total,[,m])=>total+servicePortions(m),0);
     const assertPlanning=()=>{if(p.expectedPlanning&&JSON.stringify(st.planned)!==JSON.stringify(p.expectedPlanning))throw Error('Le planning a changé. Ouvrez à nouveau la confirmation.');};
-    const snapshotRecipe=r=>JSON.parse(JSON.stringify({id:r.id,name:r.name,category:r.category,servings:r.servings,minutes:r.minutes,thermomix:!!r.thermomix,ingredients:JSON.parse(JSON.stringify(r.ingredients)),steps:[...r.steps],importDetails:{durations:r.importDetails?.durations||{},ingredientIds:r.importDetails?.ingredientIds||[],stepDetails:(r.importDetails?.stepDetails||[]).map(({images,...detail})=>detail)}}));
+    const snapshotRecipe=r=>JSON.parse(JSON.stringify({id:r.id,name:r.name,category:r.category,servings:r.servings,minutes:r.minutes,thermomix:!!r.thermomix,ingredients:JSON.parse(JSON.stringify(r.ingredients)),steps:[...r.steps],importDetails:{durations:r.importDetails?.durations||{},ingredientIds:r.importDetails?.ingredientIds||[],ingredientWeightBases:r.importDetails?.ingredientWeightBases,stepDetails:(r.importDetails?.stepDetails||[]).map(({images,...detail})=>detail)}}));
     const snapshotTM=id=>{const tm=recipeTM5(id);return tm?JSON.parse(JSON.stringify({steps:(tm.steps||[]).map(step=>Object.fromEntries(['text','tool','time','temp','speed','external','reverse'].filter(key=>step[key]!==undefined).map(key=>[key,step[key]]))),verified:tm.verified===true,verifiedAt:tm.verifiedAt||null,stepDetails:(tm.stepDetails||[]).map(({images,...detail})=>detail)})):null;};
     const validPortions=n=>Number.isFinite(n)&&n>0&&n<=100;
     const ensurePreparation=(key,total)=>{const source=st.planned[key];if(!source||source.status==='annulé')throw Error('Ce dessert a changé.');const registry=preparationRegistry(true),existing=source.dessertPreparationId?registry.batches[source.dessertPreparationId]:null;if(source.dessertPreparationId&&!existing)throw Error('La préparation dessert référencée est introuvable.');const quantity=total??existing?.totalPortions??portionCount(source);if(!validPortions(quantity))throw Error('Choisissez un nombre de portions entre 0 et 100.');if(existing){if(existing.recipeId!==source.id)throw Error('La recette de cette préparation a changé.');if(quantity!==existing.totalPortions){if(existing.status==='prepared'||existing.imported)throw Error('Cette préparation est déjà préparée ou ses ingrédients ont été importés dans les courses. Sa quantité reste conservée ; créez une autre préparation.');if(quantity<allocated(existing.id))throw Error('Les portions réservées dépassent la quantité à préparer.');existing.totalPortions=quantity;existing.revision++;}return existing;}
@@ -166,9 +191,10 @@ window.DobbyCuisineEngine = (() => {
       else if(p.action==='portions')st.planned[p.key]={...source,adult:p.adult,children:p.children,people:p.adult+p.children,...(source.dessertPreparationId?{dessertPortions:p.adult+p.children*Number(source.childFactor??.65)}:{})};else{if(p.status==='préparé'){const batch=ensurePreparation(p.key);if(batch.status!=='prepared'){batch.status='prepared';batch.preparedAt=new Date().toISOString();batch.revision++;}}st.planned[p.key]={...st.planned[p.key],status:p.status};}result={date:p.action==='move'?p.destination:p.date,slot:p.slot,meal:JSON.parse(JSON.stringify(st.planned[p.action==='move'?p.destinationKey:p.key]))};`,{...values,action,key,destinationKey});
   }
   function finishCook(){
-    if(childAccess()?.restricted){
-      if(!childAccess().active||childCooking?.scope!==window.DobbyStitchV7.accountScope())throw Error('Aucune préparation en cours.');
-      childCooking=null;
+    const local = currentLocalCooking(), access = childAccess();
+    if(access?.restricted || local?.offline){
+      if(!local||access?.restricted&&!access.active)throw Error('Aucune préparation en cours.');
+      localCooking=null;
       return {prepared:null};
     }
     return transaction(`if(!st.cook)throw Error('Aucune préparation en cours.');const currentBatch=st.cookMeal?.batchId?preparationRegistry()?.batches[st.cookMeal.batchId]:null,recipe=currentBatch?.recipeSnapshot||getR(st.detail),adaptation=currentBatch?currentBatch.tm5Snapshot:recipeTM5(st.detail),steps=st.cookMethod==='tm5'?(adaptation?.steps||(recipe?.thermomix?recipe.steps:null)):recipe?.steps;if(!steps?.length||st.cookStep!==steps.length-1)throw Error('Terminez la dernière étape avant de confirmer la préparation.');const context=st.cookMeal;if(context){const record=st.planned[context.key];if(!record||record.id!==context.id||record.status==='annulé'||JSON.stringify(record)!==JSON.stringify(context.expectedMeal))throw Error('Le repas a changé pendant la préparation. Vérifiez le planning.');if(context.batchId){const batch=preparationRegistry()?.batches[context.batchId];if(!batch||JSON.stringify(batch)!==JSON.stringify(context.expectedBatch))throw Error('La préparation dessert a changé pendant la cuisine.');batch.status='prepared';batch.preparedAt=new Date().toISOString();batch.revision++;}st.planned[context.key]={...record,status:'préparé'};}st.cook=false;st.cookMeal=null;result={prepared:context?.key||null};`);
@@ -197,6 +223,7 @@ window.DobbyCuisineEngine = (() => {
   const restoreRecipe=(id,options={})=>retirement(id,options,false);
   function planRecipe(values) {
     const {id,date,slot,adult,children}=values;const plannedKey=componentKey(values);
+    if(read().customIds.includes(id))win().DobbyArchiveSources?.assertMutable('recipes',id);
     if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!['midi','soir'].includes(slot))throw Error('Date ou créneau invalide.');
     const d=new Date(date+'T12:00:00');if(Number.isNaN(d.getTime())||[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')!==date)throw Error('Date invalide.');
     if(![adult,children].every(n=>Number.isInteger(n)&&n>=0)||adult+children<1||adult+children>20)throw Error('Choisissez entre 1 et 20 convives entiers.');
@@ -329,5 +356,5 @@ window.DobbyCuisineEngine = (() => {
       ingredients:r.ingredients.map(([name,quantity,unit],i)=>({id:d.ingredientIds?.[i]||'ingredient-'+i,name,quantity,unit,...(d.ingredientTraits?.[i]?{optional:d.ingredientTraits[i].optional,...(d.ingredientTraits[i].canonicalId?{canonicalId:d.ingredientTraits[i].canonicalId}:{})}:{})})),steps:r.steps,stepDetails:[...(d.stepDetails||[]).filter(s=>s.method!=='tm5'),...(st.tmAdaptations?.[r.id]?.stepDetails||d.stepDetails?.filter(s=>s.method==='tm5')||[])].map(s=>({...s,images:[]})),source:r.source||'',reviewed:r.reviewed===true,durations:{preparation:null,cooking:null,rest:null,...d.durations,total:r.minutes??null},equipment:d.equipment||[],notes:d.notes||[],missing:d.missing||[],uncertain:d.uncertain||[],image:null,images:[],tm5:recipeTM5(r.id),mediaNotice:r.localMedia||r.catalogue?'Images non comprises dans cet export JSON.':''};});downloadJson(p.id?'dobby-recette.json':'dobby-recettes.json',{format:'dobby-recipes',version:2,recipes});`,{id});
   }
 
-  return Object.freeze({ win, evaluate, page, read, amount, portions, familyCounts, reserveIngredients, choose, mealAction, componentAction, dessertPreparations, prepareDessert, allocateDessert, finishCook, favorite, cook, cookAt, tm5, saveTM, saveRecipe, saveRecipeWithMedia, prepareRecipeMedia, recipeUsage, removeRecipe, restoreRecipe, planRecipe, batch, commitBatch, shop, finalCheck, history, family, familyCheck, exportRecipes, prepareRecipeImport, commitRecipeImport });
+  return Object.freeze({ win, evaluate, page, read, amount, portions, familyCounts, reserveIngredients, choose, mealAction, componentAction, dessertPreparations, prepareDessert, allocateDessert, finishCook, favorite, cook, cookAt, offlineCookingActive, tm5, saveTM, saveRecipe, saveRecipeWithMedia, prepareRecipeMedia, recipeUsage, removeRecipe, restoreRecipe, planRecipe, batch, commitBatch, shop, finalCheck, history, family, familyCheck, exportRecipes, prepareRecipeImport, commitRecipeImport });
 })();

@@ -119,12 +119,96 @@ document.addEventListener('keydown',event=>{
 },true);
 window.addEventListener('popstate',()=>{shopDialog=null;closeOverlay();});
 function mountSettings(container,options={}){
- const E=options.E||window.DobbyCuisineEngine;if(!container)throw Error('Conteneur des paramètres requis.');let stopped=false,busy=false,confirmation=false,lastError='',message='';
- function paint(){if(stopped)return;let state;try{state=window.DobbyCuisineList.snapshot(E);}catch(error){container.textContent='Options de la liste indisponibles : '+error.message;return;}
- container.classList.add('e072-settings');container.innerHTML='<h2>Options de la liste</h2>'+(childReadOnly()?'<p role="status">'+esc(readOnlyReason)+'</p>':'')+'<p>'+esc(state.shared?'La synchronisation du foyer est automatique.':'Les articles de cet appareil sont conservés. Connectez votre foyer pour les copier vers la liste familiale.')+'</p>'+(state.shared?'<button type="button" data-shopping-setting="sync">Synchroniser maintenant</button>':'')+(state.shared&&state.localCount?'<button type="button" data-shopping-setting="transfer">Copier les articles de cet appareil ('+state.localCount+')…</button>':'')+(state.shared&&state.legacyHomeCount?'<p>Anciennes déclarations locales conservées, non partagées : '+state.legacyHomeCount+'. Déclarez à nouveau une quantité pour la partager.</p>':'')+(state.error?'<p role="alert">'+esc(state.error)+'</p>':'')+(state.shared&&state.homeSupported!==true?'<p role="alert">'+esc(homeWarning(state))+'</p>':'')+(confirmation?'<div class="e072-settings-confirm"><h3>Copier vers le foyer ?</h3><p>La liste de cet appareil reste conservée. Les copies déjà effectuées ne sont pas ajoutées une seconde fois.</p>'+E.read().state.shopFinal.items.map(x=>'<p>'+esc(x.name)+' — '+esc(x.detail||window.DobbyCuisineList.detail(x))+'</p>').join('')+'<button type="button" data-shopping-setting="confirm-transfer">Confirmer la copie</button><button type="button" data-shopping-setting="cancel">Annuler</button></div>':'')+(lastError?'<p role="alert">'+esc(lastError)+'</p>':'')+(message?'<p role="status">'+esc(message)+'</p>':'');for(const b of container.querySelectorAll('button')){b.disabled=busy||(childReadOnly()&&b.dataset.shoppingSetting.includes('transfer'));if(b.disabled&&childReadOnly())b.title=readOnlyReason;}
+ const E=options.E||window.DobbyCuisineEngine,contextual=options.contextual===true;
+ if(!container)throw Error('Conteneur des paramètres requis.');
+ let stopped=false,busy=false,confirmation=null,lastError='',message='',rendered='',completed='';
+ const copyState=()=>{
+  const {items,extras}=E.evaluate('return {items:st.shopFinal?.items||[],extras:st.extras||[]};');
+  const scope=E.win().DobbyFamilyUI?.grocery?.read?.()?.context;
+  return {scope,localCount:items.length+extras.length,key:JSON.stringify([scope,items,extras]),
+   available:Boolean(navigator.onLine&&scope&&(items.length||extras.length)&&!restricted()&&!childReadOnly())};
+ };
+ function confirmationMarkup(){
+  if(!confirmation)return '';
+  return '<div class="e072-settings-confirm"><h3>Copier vers le foyer ?</h3><p>La liste de cet appareil reste conservée. Les copies déjà effectuées ne sont pas ajoutées une seconde fois.</p>'
+   +JSON.parse(confirmation.items).map(x=>'<p>'+esc(x.name)+' — '+esc(x.detail||window.DobbyCuisineList.detail(x))+'</p>').join('')
+   +'<button type="button" data-shopping-setting="confirm-transfer">Confirmer la copie</button><button type="button" data-shopping-setting="cancel">Annuler</button></div>';
  }
- async function handle(event){const button=event.target.closest('[data-shopping-setting]');if(!button||!container.contains(button)||busy)return;event.preventDefault();event.stopPropagation();const action=button.dataset.shoppingSetting;if(childReadOnly()&&action.includes('transfer')){lastError=readOnlyReason;paint();return;}lastError='';message='';if(action==='transfer'){confirmation={scope:window.DobbyCuisineList.snapshot(E).scope,items:JSON.stringify(E.read().state.shopFinal.items)};paint();return;}if(action==='cancel'){confirmation=false;paint();return;}busy=true;paint();try{if(action==='sync'){await E.win().DobbyFamilyUI.grocery.sync();const current=window.DobbyCuisineList.snapshot(E);if(current.error)throw Error(current.error);message='Synchronisation demandée. '+current.status;}else if(action==='confirm-transfer'){if(!confirmation||window.DobbyCuisineList.snapshot(E).scope!==confirmation.scope)throw Error('Le foyer actif a changé. Annulez la copie et vérifiez les paramètres.');if(JSON.stringify(E.read().state.shopFinal.items)!==confirmation.items)throw Error('Les articles locaux ont changé. Annulez la copie puis ouvrez un nouveau récapitulatif.');await window.DobbyCuisineList.transfer(E);confirmation=false;message='Copie enregistrée sur cet appareil ; synchronisation du foyer à vérifier.';}}catch(error){lastError=error.message;}finally{busy=false;paint();}}
- container.addEventListener('click',handle);paint();return()=>{stopped=true;container.removeEventListener('click',handle);};
+ function paint(){
+  if(stopped)return;
+  let markup='';
+  try{
+   if(contextual){
+    const state=copyState();
+    if(!state.available||confirmation&&state.scope!==confirmation.scope){
+     if(confirmation&&!busy){confirmation=null;lastError='Le foyer actif a changé ou n’est plus disponible. La copie est annulée.';}
+    }
+    if(message&&completed!==state.key)message='';
+    if(state.available&&state.key!==completed)markup='<button type="button" data-shopping-setting="transfer">Copier les articles de cet appareil ('+state.localCount+')…</button>';
+   }else{
+    const state=window.DobbyCuisineList.snapshot(E);
+    markup='<h2>Options de la liste</h2>'+(childReadOnly()?'<p role="status">'+esc(readOnlyReason)+'</p>':'')
+     +'<p>'+esc(state.shared?'La synchronisation du foyer est automatique.':'Les articles de cet appareil sont conservés. Connectez votre foyer pour les copier vers la liste familiale.')+'</p>'
+     +(state.shared?'<button type="button" data-shopping-setting="sync">Synchroniser maintenant</button>':'')
+     +(state.shared&&state.localCount?'<button type="button" data-shopping-setting="transfer">Copier les articles de cet appareil ('+state.localCount+')…</button>':'')
+     +(state.shared&&state.legacyHomeCount?'<p>Anciennes déclarations locales conservées, non partagées : '+state.legacyHomeCount+'. Déclarez à nouveau une quantité pour la partager.</p>':'')
+     +(state.error?'<p role="alert">'+esc(state.error)+'</p>':'')
+     +(state.shared&&state.homeSupported!==true?'<p role="alert">'+esc(homeWarning(state))+'</p>':'');
+   }
+  }catch(error){if(!contextual)markup='<p role="alert">Options de la liste indisponibles : '+esc(error.message)+'</p>';}
+  markup+=confirmationMarkup()+(lastError?'<p role="alert">'+esc(lastError)+'</p>':'')+(message?'<p role="status">'+esc(message)+'</p>':'');
+  container.hidden=contextual&&!markup;
+  const disabled=busy||childReadOnly(),signature=JSON.stringify([markup,disabled]);
+  if(signature===rendered)return;
+  rendered=signature;
+  container.innerHTML=markup;
+  for(const button of container.querySelectorAll('button')){
+   button.disabled=busy||(disabled&&button.dataset.shoppingSetting.includes('transfer'));
+   if(button.disabled&&!busy)button.title=readOnlyReason;
+  }
+ }
+ async function handle(event){
+  const button=event.target.closest('[data-shopping-setting]');
+  if(!button||!container.contains(button)||busy)return;
+  event.preventDefault();event.stopPropagation();
+  const action=button.dataset.shoppingSetting;
+  if(childReadOnly()&&action.includes('transfer')){lastError=readOnlyReason;paint();return;}
+  lastError='';message='';
+  if(action==='cancel'){
+   confirmation=null;paint();container.querySelector('[data-shopping-setting=transfer]')?.focus();return;
+  }
+  busy=true;paint();
+  try{
+   if(action==='transfer'){
+    if(contextual&&!copyState().available)throw Error('La copie n’est plus disponible. Vérifiez la connexion au foyer.');
+    const state=window.DobbyCuisineList.snapshot(E);
+    confirmation={scope:state.scope,items:JSON.stringify(E.read().state.shopFinal.items)};
+   }else if(action==='sync'){
+    await E.win().DobbyFamilyUI.grocery.sync();
+    const current=window.DobbyCuisineList.snapshot(E);
+    if(current.error)throw Error(current.error);
+    message='Synchronisation demandée. '+current.status;
+   }else if(action==='confirm-transfer'){
+    if(!confirmation||window.DobbyCuisineList.snapshot(E).scope!==confirmation.scope)throw Error('Le foyer actif a changé. Annulez la copie et vérifiez les paramètres.');
+    if(contextual&&!copyState().available)throw Error('La copie n’est plus disponible. Vérifiez la connexion au foyer.');
+    if(JSON.stringify(E.read().state.shopFinal.items)!==confirmation.items)throw Error('Les articles locaux ont changé. Annulez la copie puis ouvrez un nouveau récapitulatif.');
+    const key=contextual?copyState().key:'';
+    const added=await window.DobbyCuisineList.transfer(E);
+    confirmation=null;
+    completed=key;
+    message=added===0?'Ces articles ont déjà été copiés vers ce foyer.':'Copie enregistrée sur cet appareil ; synchronisation du foyer à vérifier.';
+   }
+  }catch(error){lastError=error.message;}finally{
+   busy=false;paint();
+   if(action==='transfer')container.querySelector('[data-shopping-setting=confirm-transfer]')?.focus();
+  }
+ }
+ container.classList.add('e072-settings');
+ container.addEventListener('click',handle);
+ paint();
+ const timer=contextual?setInterval(()=>{if(container.isConnected)paint();else dispose();},1000):null;
+ function dispose(){stopped=true;clearInterval(timer);container.removeEventListener('click',handle);}
+ return dispose;
 }
 
 return Object.freeze({render,action,mountSettings,reset(){shopDialog=null;successMessage='';purchasedOpen=true;closeOverlay();},close(){shopDialog=null;closeOverlay();}});})();
