@@ -14,6 +14,9 @@ body > header[data-e01-chrome] .flex-1{min-width:0}
 body > header[data-e01-chrome] .whitespace-nowrap{letter-spacing:.03em;white-space:normal;text-align:center;max-width:100%;display:block;overflow:hidden}
 .e011-band-prefix{display:block;font-size:8px;line-height:10px;white-space:nowrap}
 .e011-band-section{display:block;font-size:10px;line-height:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+@media(max-width:390px){
+ .e011-band-section{white-space:normal;overflow-wrap:anywhere;text-wrap:balance;overflow:visible;text-overflow:clip}
+}
 body > header[data-e01-chrome] button{flex-shrink:0}
 body > main{padding-top:calc(80px + env(safe-area-inset-top,0px))!important;padding-bottom:calc(108px + var(--e01-footer-height,0px) + env(safe-area-inset-bottom,0px))!important}
 body[data-dv7-screen=traverse],body[data-dv7-screen=missions]{max-width:480px;margin:auto;width:100%}

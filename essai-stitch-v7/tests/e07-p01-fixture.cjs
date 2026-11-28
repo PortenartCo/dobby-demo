@@ -12,7 +12,7 @@ recipes[2].filters={protein:'vegetarian',vegetables:['carotte'],starch:'riz',die
 recipes[3].filters={protein:'meat',vegetables:['courgette'],starch:'pâtes',dietetic:false};
 recipes[4].filters={protein:'vegetarian',vegetables:['carotte','courgette'],starch:'riz',dietetic:true};
 recipes.forEach(r=>r.keywords=['p01fixture']);
-const members=[{id:'p01-adult-a',name:'TEST — Adulte A',birthdate:'1985-03-01'},{id:'p01-adult-b',name:'TEST — Adulte B',birthdate:'1990-08-21'},{id:'p01-child',name:'TEST — Enfant',birthdate:'2016-05-05'},{id:'p01-baby',name:'TEST — Bébé',birthdate:'2025-06-06'}];
+const members=[{id:'p01-adult-a',name:'TEST — Adulte A',memberCategory:'parent',birthdate:'1985-03-01'},{id:'p01-adult-b',name:'TEST — Adulte B',memberCategory:'parent',birthdate:'1990-08-21'},{id:'p01-child',name:'TEST — Enfant',memberCategory:'child',birthdate:'2016-05-05'},{id:'p01-baby',name:'TEST — Bébé',memberCategory:'baby',birthdate:'2025-06-06'}];
 async function seed(page){return page.evaluate(({recipes,members,day})=>DobbyCuisineEngine.evaluate(`custom=p.recipes;st.customRecipes=custom;st.familyMembers=p.members;st.day=p.day;st.slot='soir';st.adult=8;st.children=7;st.people=15;st.childFactor=.65;st.planned={
  [p.day+'-midi']:{id:'p01-chicken',adult:3,children:2,childFactor:.5,status:'prévu',note:'TEST — Note conservée',extension:{keep:true},_e072ImportRef:'TEST-native-import'},
  [p.day+'-soir']:{id:'p01-fish',adult:1,children:0,childFactor:.65,status:'prévu'},

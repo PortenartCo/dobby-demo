@@ -51,8 +51,11 @@ window.DobbyFamilyMemberPolicy=(()=>{
   if(Object.hasOwn(source,'avatar')){const value=text(source,'avatar',80);patched.avatar=value||'👤';}
   return patched;
  }
- // This is an eligibility interface only: the existing Cuisine portion inputs
- // remain canonical. No automatic head count or age transition is performed.
- const mealEligibility=member=>category(member)==='child'?'child':category(member)==='parent'?'adult':['baby','pet'].includes(category(member))?'excluded':'unknown';
+ function mealEligibility(member){
+  const type=category(member);
+  if(type==='child')return 'child';
+  if(type==='parent'||member?.memberCategory==='adult')return 'adult';
+  return ['baby','pet'].includes(type)?'excluded':'unknown';
+ }
  return Object.freeze({categories,category,permissions,assertWrite,prepare,mealEligibility,validDate});
 })();

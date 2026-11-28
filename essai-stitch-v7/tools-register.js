@@ -131,6 +131,10 @@
    const icon=el('span',glyph,'rg-menu-icon material-symbols-outlined'),chevron=el('span','chevron_right','rg-menu-chevron material-symbols-outlined'),copy=el('span','','rg-settings-copy');icon.setAttribute('aria-hidden','true');chevron.setAttribute('aria-hidden','true');copy.append(el('span',label,'rg-menu-label'),el('span',subtitle,'rg-settings-description'));card.append(icon,copy,chevron);cards.append(card);
   }
   c.main.replaceChildren(title,description,cards);settingsSync();
+  const recovery=el('section','','rg-settings-recovery');
+  recovery.hidden=true;
+  c.main.append(recovery);
+  window.DobbyShoppingUI?.mountSettings(recovery,{contextual:true});
  }
  function settingsSync(){
   if(document.body.dataset.familyView!=='settings')return;

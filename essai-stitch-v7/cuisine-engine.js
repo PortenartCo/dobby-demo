@@ -58,13 +58,25 @@ window.DobbyCuisineEngine = (() => {
   const amount = (quantity, people, base) => evaluate('return amount(p.quantity,p.people,p.base);', { quantity, people, base });
   const portions = (adult, children, childFactor = 0.65) => evaluate('return portionCount({adult:p.adult,children:p.children,childFactor:p.childFactor});', { adult, children, childFactor });
   function familyCounts() {
-    return evaluate(`const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Brussels',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()),part=name=>parts.find(x=>x.type===name).value,day=part('year')+'-'+part('month')+'-'+part('day'),at=new Date(day+'T12:00:00'),rows=Array.isArray(st.familyMembers)?st.familyMembers:[],members=[...new Map(rows.filter(m=>m&&typeof m==='object').map((m,i)=>[m.id||'position-'+i,m])).values()];
-      if(!members.length)return {adult:Math.max(0,Number(st.adult)||0),children:Math.max(0,Number(st.children)||0),babies:0,unknown:0,total:Math.max(0,Number(st.adult)||0)+Math.max(0,Number(st.children)||0),source:'preferences'};
-      const counts={adult:0,children:0,babies:0,unknown:0,total:0,source:'family'};
-      for(const member of members){const value=member.birthdate,born=typeof value==='string'&&/^\\d{4}-\\d{2}-\\d{2}$/.test(value)?new Date(value+'T12:00:00'):null;let age=null;
-        if(born&&Number.isFinite(born.getTime())&&[born.getFullYear(),String(born.getMonth()+1).padStart(2,'0'),String(born.getDate()).padStart(2,'0')].join('-')===value){age=at.getFullYear()-born.getFullYear();if(at.getMonth()<born.getMonth()||at.getMonth()===born.getMonth()&&at.getDate()<born.getDate())age--;if(age<0||age>130)age=null;}
-        if(age===null){counts.adult++;counts.unknown++;}else if(age<3)counts.babies++;else if(age<18)counts.children++;else counts.adult++;
-      }counts.total=counts.adult+counts.children;return counts;`);
+    return evaluate(`
+      const rows=Array.isArray(st.familyMembers)?st.familyMembers:[];
+      const members=[...new Map(rows.filter(m=>m&&typeof m==='object').map((m,i)=>[m.id||'position-'+i,m])).values()];
+      const counts={adult:0,children:0,babies:0,animals:0,unknown:0,total:0,source:'family'};
+      if(!members.length){
+        counts.adult=Math.max(0,Number(st.adult)||0);
+        counts.children=Math.max(0,Number(st.children)||0);
+        counts.source='preferences';
+      }
+      for(const member of members){
+        const eligibility=window.DobbyFamilyMembers?.mealEligibility(member);
+        if(eligibility==='adult')counts.adult++;
+        else if(eligibility==='child')counts.children++;
+        else if(eligibility==='excluded')counts[member.memberCategory==='baby'?'babies':'animals']++;
+        else counts.unknown++;
+      }
+      counts.total=counts.adult+counts.children;
+      return counts;
+    `);
   }
   // The native reserve is the existing, user-declared `have` map. A shopping
   // omission is not stock, and no generator or second ingredient store is added.

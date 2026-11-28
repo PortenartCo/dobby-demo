@@ -22,12 +22,35 @@ function recipe(data){const {E,ui}=c,r=data.recipes.find(x=>x.id===ui.recipe),m=
 }
 function closeModal(){if(finishTimer){clearTimeout(finishTimer);finishTimer=null;}if(!modal)return;const wasFestin=modal.hasAttribute('data-e074-festin');modal.close();modal.remove();modal=null;if(wasFestin)$('#cook-mode-btn')?.focus();returnFocus?.focus({preventScroll:true});returnFocus=null;}
 function showModal(html,label){const focus=returnFocus||document.activeElement;if(modal){modal.close();modal.remove();}returnFocus=focus;modal=document.createElement('dialog');modal.className='e074-modal';modal.dataset.e074Dialog='';modal.setAttribute('aria-label',label);modal.innerHTML=html;document.body.append(modal);modal.addEventListener('cancel',e=>{e.preventDefault();if(modal?.hasAttribute('data-e074-festin'))returnHome();else closeModal();});modal.showModal();modal.querySelector('button,input')?.focus();}
-function calendar(){const data=c.E.read(),r=data.recipes.find(r=>r.id===plan.recipeId),days=Array.from({length:7},(_,i)=>dateAt(plan.start,i));showModal(`<h2>Planifier ce repas</h2><p>${esc(name(r))}</p>${plan.warning?'<p class="e074-warning">'+esc(plan.warning)+'</p>':''}<div class="e074-week-nav">${btn('e074-plan-shift','‹','data-delta="-7" aria-label="Semaine précédente"')}<strong>${esc(labelDate(days[0]))} — ${esc(labelDate(days[6]))}</strong>${btn('e074-plan-shift','›','data-delta="7" aria-label="Semaine suivante"')}</div><div class="e074-plan-grid">${days.map(date=>`<section><h3>${esc(labelDate(date))}</h3>${['midi','soir'].map(slot=>{const meal=data.state.planned[date+'-'+slot],existing=data.recipes.find(r=>r.id===meal?.id);return btn('e074-plan-slot',`<strong>${slot==='midi'?'Midi':'Soir'}</strong><span>${esc(existing?name(existing):meal?'Repas enregistré':'Libre')}</span>`,`data-date="${date}" data-slot="${slot}" aria-pressed="${plan.date===date&&plan.slot===slot}"`);}).join('')}</section>`).join('')}</div><div class="e074-plan-counts"><label>Adultes<input id="e074-plan-adults" type="number" min="0" max="30" value="${plan.adult}"></label><label>Enfants<input id="e074-plan-children" type="number" min="0" max="30" value="${plan.children}"></label></div><p>Les courses ne sont pas modifiées. Les quantités suivront les portions du foyer.</p>${btn('e074-plan-confirm','Confirmer ce repas',plan.date?'':'disabled')}${btn('e074-modal-cancel','Annuler')}`,'Calendrier de planification');}
+function calendar(){
+ const data=c.E.read(),r=data.recipes.find(r=>r.id===plan.recipeId),days=Array.from({length:7},(_,i)=>dateAt(plan.start,i));
+ const requiresConfirmation=plan.date&&!plan.expectedMeal&&plan.unknownGuests>0;
+ const confirmation=requiresConfirmation?`<p class="cu-help">${plan.unknownGuests} profil(s) sans catégorie sont hors du calcul initial. Ajustez les compteurs si ces personnes participent.</p><label><input id="e074-confirm-guests" type="checkbox"> Je confirme les convives de ce repas</label>`:'';
+ showModal(`<h2>Planifier ce repas</h2><p>${esc(name(r))}</p>${plan.warning?'<p class="e074-warning">'+esc(plan.warning)+'</p>':''}<div class="e074-week-nav">${btn('e074-plan-shift','‹','data-delta="-7" aria-label="Semaine précédente"')}<strong>${esc(labelDate(days[0]))} — ${esc(labelDate(days[6]))}</strong>${btn('e074-plan-shift','›','data-delta="7" aria-label="Semaine suivante"')}</div><div class="e074-plan-grid">${days.map(date=>`<section><h3>${esc(labelDate(date))}</h3>${['midi','soir'].map(slot=>{const meal=data.state.planned[date+'-'+slot],existing=data.recipes.find(r=>r.id===meal?.id);return btn('e074-plan-slot',`<strong>${slot==='midi'?'Midi':'Soir'}</strong><span>${esc(existing?name(existing):meal?'Repas enregistré':'Libre')}</span>`,`data-date="${date}" data-slot="${slot}" aria-pressed="${plan.date===date&&plan.slot===slot}"`);}).join('')}</section>`).join('')}</div><div class="e074-plan-counts"><label>Adultes<input id="e074-plan-adults" type="number" min="0" max="30" value="${plan.adult}"></label><label>Enfants<input id="e074-plan-children" type="number" min="0" max="30" value="${plan.children}"></label></div><p>Les courses ne sont pas modifiées. Les quantités suivront les portions du foyer.</p>${confirmation}${btn('e074-plan-confirm','Confirmer ce repas',plan.date&&!requiresConfirmation?'':'disabled')}${btn('e074-modal-cancel','Annuler')}`,'Calendrier de planification');
+ $('#e074-confirm-guests')?.addEventListener('change',event=>{
+  $('[data-cu-action=e074-plan-confirm]').disabled=!event.target.checked;
+ });
+ const clearConfirmation=()=>{
+  const control=$('#e074-confirm-guests');
+  if(control){control.checked=false;$('[data-cu-action=e074-plan-confirm]').disabled=true;}
+ };
+ $('#e074-plan-adults').addEventListener('input',clearConfirmation);
+ $('#e074-plan-children').addEventListener('input',clearConfirmation);
+}
+function preserveNewGuests(){
+ if(plan.expectedMeal)return;
+ plan.newAdults=Number($('#e074-plan-adults').value);
+ plan.newChildren=Number($('#e074-plan-children').value);
+}
+function showSlotGuests(){
+ plan.adult=plan.expectedMeal?.adult??plan.expectedMeal?.people??plan.newAdults;
+ plan.children=plan.expectedMeal?plan.expectedMeal.children??0:plan.newChildren;
+}
 function beginPlanning(recipeId,context,warning=''){
  c=context;
- const data=c.E.read();
- const day=today();
- plan={recipeId,warning,start:monday(day),date:null,slot:null,adult:data.state.adult??data.state.people??2,children:data.state.children??0};
+ const guests=c.E.familyCounts();
+ plan={recipeId,warning,start:monday(today()),date:null,slot:null,expectedMeal:null,newAdults:guests.adult,newChildren:guests.children,unknownGuests:guests.unknown};
+ showSlotGuests();
  calendar();
 }
 function leaveEditor(){const ui=c.ui;ui.recipeEditorGeneration=(ui.recipeEditorGeneration||0)+1;for(const media of ui.recipeMedia||[])if(media.previewURL)URL.revokeObjectURL(media.previewURL);ui.recipeMedia=[];ui.recipeMediaPending=0;}
@@ -65,9 +88,9 @@ async function action(a,el,context){c=context;if(!a.startsWith('e074-'))return f
  if(a==='e074-method'){const m=methods(r,data);if(m[el.dataset.method]?.length)ui.method=el.dataset.method;await render();}
  else if(a==='e074-tab'){ui.recipeTab=el.dataset.tab;await render();}
  else if(a==='e074-plan')beginPlanning(r.id,context);
- else if(a==='e074-plan-shift'){plan.adult=Number($('#e074-plan-adults').value);plan.children=Number($('#e074-plan-children').value);plan.start=dateAt(plan.start,Number(el.dataset.delta));plan.date=null;calendar();}
- else if(a==='e074-plan-slot'){plan.adult=Number($('#e074-plan-adults').value);plan.children=Number($('#e074-plan-children').value);plan.date=el.dataset.date;plan.slot=el.dataset.slot;plan.expectedMeal=data.state.planned[plan.date+'-'+plan.slot]||null;if(plan.expectedMeal){plan.adult=plan.expectedMeal.adult??plan.expectedMeal.people??2;plan.children=plan.expectedMeal.children??0;}calendar();}
- else if(a==='e074-plan-confirm'){const prior=plan.expectedMeal;if(prior&&!window.confirm('Remplacer le repas déjà prévu sur ce créneau ?'))return true;const result=E.planRecipe({id:plan.recipeId,date:plan.date,slot:plan.slot,adult:Number($('#e074-plan-adults').value),children:Number($('#e074-plan-children').value),expectedMeal:prior,replaceConfirmed:!!prior});if(result===false)throw Error('Le repas n’a pas pu être confirmé.');closeModal();c.notice('Repas planifié. Les courses restent inchangées.');window.DobbyMagicAudio?.play('confirm');}
+ else if(a==='e074-plan-shift'){preserveNewGuests();plan.start=dateAt(plan.start,Number(el.dataset.delta));plan.date=null;plan.expectedMeal=null;showSlotGuests();calendar();}
+ else if(a==='e074-plan-slot'){preserveNewGuests();plan.date=el.dataset.date;plan.slot=el.dataset.slot;plan.expectedMeal=data.state.planned[plan.date+'-'+plan.slot]||null;showSlotGuests();calendar();}
+ else if(a==='e074-plan-confirm'){const prior=plan.expectedMeal;if(!plan.date||!prior&&plan.unknownGuests>0&&!$('#e074-confirm-guests')?.checked)throw Error('Confirmez les convives avant de planifier ce repas.');if(prior&&!window.confirm('Remplacer le repas déjà prévu sur ce créneau ?'))return true;const result=E.planRecipe({id:plan.recipeId,date:plan.date,slot:plan.slot,adult:Number($('#e074-plan-adults').value),children:Number($('#e074-plan-children').value),expectedMeal:prior,replaceConfirmed:!!prior});if(result===false)throw Error('Le repas n’a pas pu être confirmé.');closeModal();c.notice('Repas planifié. Les courses restent inchangées.');window.DobbyMagicAudio?.play('confirm');}
  else if(a==='e074-modal-cancel')closeModal();
  else if(a==='e074-remove'){const uses=Object.entries(data.state.planned||{}).filter(([,m])=>m.id===r.id);showModal(`<h2>Supprimer cette recette ?</h2><p>${esc(name(r))}</p>${uses.length?'<p class="e074-warning">Cette recette est planifiée pour '+uses.length+' repas. Ces références restent conservées.</p>':''}<p>La recette sera retirée du catalogue et pourra être restaurée depuis les réglages du Grimoire. Photos, favoris et historique restent conservés.</p>${btn('e074-remove-confirm','Confirmer la suppression')}${btn('e074-modal-cancel','Annuler')}`,'Confirmation de suppression');modal.dataset.expected=E.recipeUsage(r.id).expected;}
  else if(a==='e074-remove-confirm'){E.removeRecipe(r.id,{confirmed:true,expected:modal.dataset.expected});closeModal();await open('recipes');}
