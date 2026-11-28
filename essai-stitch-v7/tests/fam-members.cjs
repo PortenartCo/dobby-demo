@@ -49,6 +49,11 @@ const records=[
  assert.equal(await page.locator('#member-category').inputValue(),'child');
  const portraits=page.locator('#member-form .dobby-avatar-portrait');
  assert.equal(await portraits.count(),24,'All valid child portraits are visible before selecting one');
+ const fallback=page.getByText('Utiliser l’avatar choisi',{exact:true});
+ assert.ok(await fallback.evaluate(label=>{
+  const text=document.createRange();text.selectNodeContents(label.lastChild);
+  const rect=text.getBoundingClientRect();return rect.width>0&&rect.left>=0&&rect.right<=innerWidth;
+ }),'The emoji fallback label is inside the viewport');
  await portraits.evaluateAll(async faces=>{
   for(const face of faces){
    if(face.getBoundingClientRect().width<32)throw Error('Portrait has no usable image area');
@@ -66,7 +71,7 @@ const records=[
   await page.locator('#member-portrait').evaluate(group=>scrollTo(0,Math.max(0,scrollY+group.getBoundingClientRect().top-88)));
   await page.screenshot({path:path.join(output,'child-portrait-picker-390.png')});
  }
- await page.locator('#member-form [name=magicAvatarId][value=""]').check();
+ await fallback.click();
  assert.equal((await page.evaluate(()=>DobbyFamilyMembersReview.memberDraft())).magicAvatarId,'');
  await page.locator('#member-firstname').fill('A'.repeat(70));await page.locator('#member-lastname').fill('B'.repeat(20));assert.equal(await page.locator('#member-form').evaluate(form=>form.checkValidity()),false,'Combined identity length cannot be truncated by native writer');await page.locator('#member-firstname').fill(' Noémie ');await page.locator('#member-lastname').fill(' Soleil ');assert.equal((await page.evaluate(()=>DobbyFamilyMembersReview.memberDraft())).name,'Noémie Soleil');
  await page.evaluate(()=>{__famUi.memberCategory='pet';__famUi.memberDraft={memberCategory:'pet',avatar:'🐾'};DobbyFamilyMembersReview.renderMemberEdit(__famContext);});
