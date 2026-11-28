@@ -548,9 +548,14 @@ export function installRecipeOffline(E, { redraw = () => {} } = {}) {
       if (event.data?.type !== 'auth-session-change' || !who.ticket || typeof native?.meta !== 'function') return;
       const saved = await native.meta('session').catch(() => null);
       if (who.ticket !== identity().ticket || saved?.user_id === who.userId) return;
+      const viewingOffline = document.body.dataset.cuisineView && records.size > 0 &&
+        (activeProjection() || E.offlineCookingActive?.());
       deniedTicket = who.ticket;
+      if (viewingOffline) {
+        document.querySelector('body > main')?.replaceChildren(el('p',
+          'La session a changé. Rouvrez DOBBY pour retrouver votre grimoire.', { role: 'status' }));
+      }
       await restore();
-      window.location.reload();
     });
     window.addEventListener('pagehide', event => { if (!event.persisted) { channel.close(); libraryChannel?.close(); } });
   }

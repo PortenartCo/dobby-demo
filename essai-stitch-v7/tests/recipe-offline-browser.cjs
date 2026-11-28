@@ -43,7 +43,8 @@ function source() {
     window.DobbyIntegratedRecipes = catalogue.filter(recipe => recipe.catalogue);
     window.DobbyFamilyUI = {
       connectionState: () => ({ ready: true, access: navigator.onLine ? 'verified' : 'cached', userId: current, householdId: 'fictif', epoch }),
-      childAccessState: () => ({ restricted: false })
+      childAccessState: () => ({ restricted: false }),
+      meta: async key => key === 'session' && !localStorage.getItem('fixture-auth-revoked') ? { user_id: current } : null
     };
     window.houseRead = async key => key === ${JSON.stringify(individual.localMedia.key)} ?
       new Blob([new Uint8Array(${JSON.stringify(privateCover.bytes)})], { type: 'image/webp' }) : null;
@@ -56,7 +57,13 @@ function source() {
     const api = installRecipeOffline(E);
     window.fixture = { api, get: () => projection, updatedCatalogue() {
       Object.assign(catalogue[0], { image: location.origin + ${JSON.stringify(updatedCover.url)}, name: 'Soupe programmée mise à jour' });
+    }, revokeFromPeer() {
+      localStorage.setItem('fixture-auth-revoked', 'true');
+      const channel = new BroadcastChannel('dobby-auth-session-v7');
+      channel.postMessage({ type: 'auth-session-change' });
+      channel.close();
     }, switch(user) {
+      localStorage.removeItem('fixture-auth-revoked');
       current = user; epoch++; sessionStorage.setItem('fixture-user', user); dispatchEvent(new Event('dobby:account-change'));
     } };
     await api.start();
@@ -138,6 +145,12 @@ async function run() {
     await page.evaluate(() => window.fixture.switch('parent-B'));
     await expectStatus('0 recettes disponibles hors ligne.');
     assert.equal(await page.evaluate(async url => window.fixture.api.image('upcoming', url), automaticCover.url), null);
+    await page.evaluate(() => window.fixture.switch('parent-A'));
+    await expectStatus('3 recettes disponibles hors ligne.');
+    const originalDocument = await page.evaluate(() => performance.timeOrigin);
+    await page.evaluate(() => window.fixture.revokeFromPeer());
+    await page.waitForFunction(previousOrigin => performance.timeOrigin === previousOrigin && window.fixture.get().length === 0, originalDocument);
+    assert.equal(await page.evaluate(() => window.fixture.api.canOpen()), false);
     await page.evaluate(() => window.fixture.switch('parent-A'));
     await expectStatus('3 recettes disponibles hors ligne.');
     await page.getByRole('button', { name: 'Supprimer les téléchargements' }).click();
