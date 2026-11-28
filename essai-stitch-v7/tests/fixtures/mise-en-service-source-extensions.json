@@ -33,8 +33,14 @@
     "essai-stitch-v7/build-source.cjs": {
       "reason": "Chargement des ressources console uniquement sur la racine Famille.",
       "beforeSha256": "15717da8dd51014dbfaa0e2a1780047b35e4322d78ccc9de5bb33022c9664a5e",
-      "afterSha256": "b72cb47e6edca99613231d375ecc64a0e1ba6e7343812ac9c46c641bbcad829e",
+      "afterSha256": "c9544fde25545605d7a268e6f056823c1534d7fae4d11dc90e57e0dc20d47464",
       "patches": [
+        {
+          "line": 33,
+          "column": 79,
+          "before": "",
+          "after": " crossorigin=\"use-credentials\""
+        },
         {
           "line": 37,
           "before": "",
