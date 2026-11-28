@@ -11,6 +11,22 @@ function argument(name) {
 const scenario = argument('--scenario');
 if (scenario && scenario !== 'launch') throw Error(`Scénario inconnu : ${scenario}`);
 const launch = scenario === 'launch';
+const discoveryOrigin = argument('--discovery-origin');
+const discoveryAppOrigin = argument('--discovery-app-origin');
+function originValue(value) {
+ const url = new URL(value);
+ const supported = url.protocol === 'https:' || url.protocol === 'http:' && url.hostname === '127.0.0.1';
+ if (!supported || url.username || url.password || url.pathname !== '/' || url.search || url.hash) {
+  throw Error('Indiquez une origine HTTPS sans chemin, ou 127.0.0.1 pour la recette locale.');
+ }
+ return url.origin;
+}
+let discovery;
+if (discoveryOrigin || discoveryAppOrigin) {
+ if (!launch || !discoveryOrigin || !discoveryAppOrigin) throw Error('La découverte exige le scénario launch et ses deux origines.');
+ discovery = { origin: originValue(discoveryOrigin), applicationOrigin: originValue(discoveryAppOrigin) };
+ if (discovery.origin === discovery.applicationOrigin) throw Error('La découverte et l’application exigent des origines distinctes.');
+}
 const requestedOutput = argument('--output');
 if (launch && !requestedOutput) throw Error('Indiquez un nouveau dossier avec --output pour le scénario launch.');
 const repo=path.resolve(__dirname,'..'),destination=requestedOutput?path.resolve(requestedOutput):path.join(repo,'essai-dobby-v7-global-review-20261112');
@@ -25,6 +41,12 @@ const launchAssets = launch ? [
  ['global-lifecycle.js','scripts/review/global-lifecycle.js'],
  ['global-controls.js','scripts/review/global-controls.js'],
  ['global-controls.css','scripts/review/global-controls.css'],
+ ...(discovery ? [
+  ['discovery-entry.js','scripts/review/discovery-entry.js'],
+  ['discovery-plan.js','scripts/review/discovery-plan.js'],
+  ['discovery-guide.js','scripts/review/discovery-guide.js'],
+  ['discovery-guide.css','scripts/review/discovery-guide.css'],
+ ] : []),
 ].map(([file, sourcePath]) => [file, sourcePath, fs.readFileSync(path.join(repo, sourcePath))]) : [];
 const transform = launch ? require('./review/global-launch-transform.cjs') : null;
 const dataManifest = launch ? require('./review/global-scenario.js') : null;
@@ -74,9 +96,11 @@ function launchHTML(html, file) {
  const config = /(<script src="[^"]*review-config\.js"><\/script>)/;
  const runtime = /(<script src="[^"]*review-runtime\.js"><\/script>)/;
  if (html.includes('<head>') && (!config.test(html) || !runtime.test(html))) throw Error(`Missing launch configuration: ${file}`);
+ const guide = discovery ? `${asset('discovery-plan.js')}${asset('discovery-guide.js')}${asset('discovery-guide.css', 'link')}` : '';
  return html
+  .replace('<head>', `<head>${discovery ? asset('discovery-config.js') : ''}`)
   .replace(config, `${asset('launch-scenario.js')}$1`)
-  .replace(runtime, `$1${asset('global-roles.js')}${asset('global-lifecycle.js')}${asset('global-demo.js')}${asset('global-controls.js')}${asset('global-controls.css', 'link')}`)
+  .replace(runtime, `$1${asset('global-roles.js')}${asset('global-lifecycle.js')}${asset('global-demo.js')}${asset('global-controls.js')}${asset('global-controls.css', 'link')}${guide}`)
   .replace(/<script\b[^>]*\bsrc=["'][^"']*\/pwa-install\.js["'][^>]*>\s*<\/script>/gi, '')
   .replace(/<link\b[^>]*(?:\brel=["'](?:manifest|apple-touch-icon)["']|\bhref=["'][^"']*\/pwa-install\.css["'])[^>]*>/gi, '')
   .replace(/<meta\b[^>]*\bname=["']apple-mobile-web-app-[^"']+["'][^>]*>/gi, '')
@@ -118,7 +142,7 @@ for(const record of manifest.files){const file=path.join(out,record.path);let by
   bytes = Buffer.from(source);
  }
  if (launch && ['essai-stitch-v7/chrome.js', 'essai-stitch-v7/cuisine-e074.js'].includes(record.path)) {
-  bytes = Buffer.from(transform.nativeResource(record.path, bytes.toString()));
+  bytes = Buffer.from(transform.nativeResource(record.path, bytes.toString(), Boolean(discovery)));
  }
  if(launch&&record.path==='essai-stitch-v7/access-config.js'){
   bytes = Buffer.from('/* Capacités de démonstration, transport et comptes fictifs. */\nwindow.DobbyPublicConfig = Object.freeze({ childAccountsAvailable: true, healthEssentialAvailable: false, projectRef: null, publicKey: null });\n');
@@ -141,6 +165,20 @@ if (launch) {
  fs.writeFileSync(path.join(out, 'index.html'), `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="refresh" content="0;url=./${entry}"><title>DOBBY V7 — Démonstration</title></head><body><p>Foyer et profils fictifs.</p>${links}</body></html>\n`);
  fs.writeFileSync(path.join(out, 'README.md'), '# DOBBY V7 — Démonstration locale\n\nDepuis le dépôt, lancez `node scripts/serve-dobby-global-demo.cjs --bundle <dossier>` et ouvrez l’adresse loopback affichée. Les profils A, B, C et D partagent un foyer fictif via une simulation dans le navigateur. Les actions font appel aux formulaires et writers natifs.\n\nLa démo requiert Web Locks, IndexedDB et le stockage local. Les données de scénario sont décrites dans `demo-data-manifest.json`. `review-manifest.json` indique les fichiers, leurs empreintes et les transformations appliquées à la copie.\n');
 }
+if (discovery) {
+ fs.writeFileSync(path.join(out, 'index.html'), `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Découvrir DOBBY</title>${localAsset('script', './discovery-config.js')}${localAsset('script', './discovery-entry.js')}</head><body><noscript>Activez JavaScript pour découvrir DOBBY.</noscript></body></html>\n`);
+ const guard = `(() => {
+ const config = Object.freeze(${JSON.stringify(discovery)});
+ if (location.origin !== config.origin) {
+  document.open();
+  document.write('<!doctype html><html lang="fr"><title>Découverte indisponible</title><main><h1>Découverte indisponible</h1><p>Ouvrez la découverte depuis le lien officiel de DOBBY.</p></main></html>');
+  document.close();
+  return;
+ }
+ window.DobbyDiscoveryConfig = config;
+})();\n`;
+ fs.writeFileSync(path.join(out, 'discovery-config.js'), guard);
+}
 const [config,demo,runtime] = configuredFiles.map(record => record.output);
 Object.assign(manifest,{version:'V7-GLOBAL',base:'c510ded81ee075c9b180e2551257351c557e541a',entry,sourceState:dirty.length?'working-tree':'committed',sourceDirtyPaths:dirty,storagePrefix:prefix+'client-{A|B}|',sharedFixtureKey:prefix+'backend-v1',realBackend:false,simulatedOrigin:origin,simulation:'native-family-client/core/writers; browser-only HTTP fixture; same-browser A/B clients',simulationRequires:'HTTPS or localhost; Web Locks, IndexedDB, localStorage',schemaStatus:'simulated-only; grocery migration proposed-not-applied',configSha256:hash(config),fixtureSha256:hash(demo),runtimeSha256:hash(runtime),builderSource:{path:'scripts/build-dobby-global-review.cjs',sha256:hash(fs.readFileSync(__filename))},publication:'new-directory-only',readmeSha256:hash(fs.readFileSync(path.join(out,'README.md')))});
 const generated = ['index.html', 'README.md', '.nojekyll'];
@@ -150,7 +188,7 @@ if (launch) {
  fs.writeFileSync(path.join(out, file), bytes);
  generated.push(file);
  Object.assign(manifest, {
-  scenario, publication: 'local-only', base: '88278faa26568cf6ca8348baf8008401712161fb',
+  scenario, publication: discovery ? 'discovery-isolated-origin' : 'local-only', base: '88278faa26568cf6ca8348baf8008401712161fb',
   storagePrefix: dataManifest.namespace + 'client-{A|B|C|D}|', sharedFixtureKey: dataManifest.namespace + 'backend-v1',
   sharedFixtureDatabase: dataManifest.namespace + 'shared-fixture',
   syntheticDataManifest: { path: file, sha256: hash(bytes) },
@@ -158,6 +196,12 @@ if (launch) {
   simulationRequires: 'isolated loopback origin; Web Locks, IndexedDB, localStorage',
   launchTransformer: { path: 'scripts/review/global-launch-transform.cjs', sha256: hash(fs.readFileSync(path.join(__dirname,'review/global-launch-transform.cjs'))) },
  });
+}
+if (discovery) {
+ manifest.discovery = discovery;
+ manifest.entry = 'index.html';
+ manifest.simulationRequires = 'configured isolated HTTPS or loopback origin; Web Locks, IndexedDB, localStorage';
+ generated.push('discovery-config.js');
 }
 for(const file of generated)manifest.files.push({path:file,generated:true,sha256:hash(fs.readFileSync(path.join(out,file)))});
 manifest.files.sort((a,b)=>a.path.localeCompare(b.path));fs.writeFileSync(manifestFile,JSON.stringify(manifest,null,2)+'\n');

@@ -200,10 +200,11 @@ if(window===top)document.addEventListener('DOMContentLoaded',()=>{
 });
 `);
 }
-function nativeResource(path, source) {
+function nativeResource(path, source, discovery = false) {
   if (path === 'essai-stitch-v7/chrome.js') {
+    const controls = '[data-review-banner],#dobby-global-panel' + (discovery ? ',#dobby-discovery-chooser,[data-discovery-guide]' : '');
     return replace(source, "document.addEventListener('click',async event=>{",
-      "document.addEventListener('click',async event=>{\n if(event.target.closest?.('[data-review-banner],#dobby-global-panel'))return;");
+      `document.addEventListener('click',async event=>{\n if(event.target.closest?.('${controls}'))return;`);
   }
   if (path === 'essai-stitch-v7/cuisine-e074.js') {
     return replace(source, 'function leaveEditor(){const ui=c.ui;', 'function leaveEditor(){if(!c)return;const ui=c.ui;');

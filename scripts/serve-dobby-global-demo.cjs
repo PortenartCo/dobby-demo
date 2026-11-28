@@ -26,8 +26,12 @@ function resolveFile(name) {
 const manifestFile = resolveFile('review-manifest.json');
 if (!manifestFile) throw Error('Manifeste du bundle absent.');
 const manifest = JSON.parse(readFileSync(manifestFile, 'utf8'));
-if (manifest.scenario !== 'launch' || manifest.realBackend !== false || manifest.publication !== 'local-only') {
+const discovery = manifest.publication === 'discovery-isolated-origin' && manifest.discovery;
+if (manifest.scenario !== 'launch' || manifest.realBackend !== false || (!discovery && manifest.publication !== 'local-only')) {
   throw Error('Ce serveur attend un bundle local généré avec --scenario launch.');
+}
+if (discovery && (port === 0 || discovery.origin !== `http://127.0.0.1:${port}`)) {
+  throw Error('Pour la recette locale, le port doit correspondre à l’origine de découverte du bundle.');
 }
 const served = new Set(['review-manifest.json', ...manifest.files.map(file => file.path)]);
 

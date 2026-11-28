@@ -1,0 +1,108 @@
+body[data-dobby-global-demo] > [data-review-banner] .dobby-discovery-notice {
+  color: #f3dac0;
+  font-size: .82rem;
+  line-height: 1.18;
+}
+
+[data-discovery-guide], #dobby-discovery-chooser {
+  box-sizing: border-box;
+  border: 1px solid #d49b42;
+  border-radius: 16px;
+  background: #2c1c18;
+  color: #ffebd0;
+  box-shadow: 0 12px 26px #180b07a0;
+  font: 400 1rem/1.26 "EB Garamond", Georgia, serif;
+}
+
+[data-discovery-guide][hidden], [data-discovery-spot][hidden] { display: none !important; }
+
+body > [data-discovery-guide] {
+  position: fixed;
+  z-index: 11990;
+  inset: auto max(8px, env(safe-area-inset-right)) max(66px, calc(env(safe-area-inset-bottom) + 56px)) auto;
+  width: min(350px, calc(100% - 16px));
+  max-height: min(56dvh, calc(100dvh - var(--global-demo-banner-height, 92px) - 85px));
+  overflow: auto;
+  padding: 12px;
+}
+
+body > [data-discovery-guide][data-discovery-placement="top"] {
+  top: calc(var(--global-demo-banner-height, 92px) + 6px);
+  bottom: auto;
+}
+
+dialog [data-discovery-guide] {
+  position: relative;
+  margin-block: 12px 0;
+  padding: 10px;
+  border-radius: 10px;
+}
+
+[data-discovery-guide] h2, #dobby-discovery-chooser h2 {
+  margin: 4px 0 6px;
+  color: #f9bb5f;
+  font: 600 1.25rem/1.16 "Playfair Display", Georgia, serif;
+}
+
+[data-discovery-guide] p, #dobby-discovery-chooser p { margin: 5px 0 9px; }
+
+[data-discovery-progress] {
+  color: #f9bf76;
+  font: 600 .84rem/1.2 Literata, Georgia, serif;
+}
+
+[data-discovery-spot] {
+  position: fixed;
+  z-index: 11980;
+  pointer-events: none;
+  border: 2px solid #f9bb5f;
+  border-radius: 11px;
+  box-shadow: 0 0 0 140vmax #0f0808a9;
+}
+
+[data-discovery-highlight] { outline: 2px solid #faba62 !important; outline-offset: 3px; }
+
+#dobby-discovery-chooser {
+  width: min(465px, calc(100% - 24px));
+  max-height: calc(100dvh - 24px);
+  overflow: auto;
+  margin: auto;
+  padding: clamp(14px, 5vw, 26px);
+}
+
+#dobby-discovery-chooser::backdrop { background: #180b07bc; }
+.dobby-discovery-choices { display: grid; gap: 8px; }
+.dobby-discovery-buttons { display: flex; flex-wrap: wrap; gap: 6px; }
+
+[data-discovery-guide] button, #dobby-discovery-chooser button {
+  min-height: 40px;
+  padding: 5px 10px;
+  border: 1px solid #b98c50;
+  border-radius: 8px;
+  background: #43302c;
+  color: #ffebd0;
+  font: 600 .86rem/1.2 Georgia, serif;
+  cursor: pointer;
+}
+
+#dobby-discovery-chooser [data-discovery-action="start-parent"],
+#dobby-discovery-chooser [data-discovery-action="start-child"],
+[data-discovery-guide] [data-discovery-action="route"] {
+  background: #f8bf69;
+  color: #211008;
+}
+
+[data-discovery-guide] button:focus-visible, #dobby-discovery-chooser button:focus-visible {
+  outline: 2px solid #ffc36d;
+  outline-offset: 3px;
+}
+
+[data-discovery-success] { animation: dobby-discovery-success 900ms ease-out; }
+@keyframes dobby-discovery-success {
+  from { box-shadow: 0 0 26px 6px #ffc36d; }
+  to { box-shadow: 0 12px 26px #180b07a0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-discovery-success] { animation: none; }
+}
