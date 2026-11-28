@@ -25,11 +25,11 @@ assert.ok(fs.existsSync(require('node:path').join(__dirname,'../ceremonies.js'))
     await page.getByRole('button',{name:'Passer le test',exact:true}).click();
     await page.getByRole('radio').first().check();
     await page.getByRole('button',{name:'Continuer',exact:true}).click();
-    await page.waitForFunction(()=>document.querySelector('#dobby-ceremony-title')?.textContent==='Une invitation inattendue');
+    await page.waitForFunction(()=>document.querySelector('#dobby-ceremony-title')?.textContent==='Une salle capricieuse');
     await page.getByRole('button',{name:'Reprendre plus tard',exact:true}).click();
     await page.reload();await page.waitForFunction(()=>window.DobbyStitchV7?.ready);await install();
     await page.evaluate(()=>DobbyCeremonies.open({memberId:'ceremony-test',auto:true}));
-    assert.equal(await page.locator('#dobby-ceremony-title').innerText(),'Une invitation inattendue','Interrupted native draft resumes after reload');
+    assert.equal(await page.locator('#dobby-ceremony-title').innerText(),'Une salle capricieuse','Interrupted native draft resumes after reload');
     await page.getByRole('button',{name:'Retour',exact:true}).click();
     await page.waitForFunction(()=>document.querySelector('#dobby-ceremony-title')?.textContent==="L'horloge oubliée");
     await page.getByRole('button',{name:'Retour',exact:true}).click();
@@ -70,8 +70,8 @@ assert.ok(fs.existsSync(require('node:path').join(__dirname,'../ceremonies.js'))
    assert.equal(await page.locator('#dobby-ceremony-prompt').innerText(),"Une vieille horloge du château s'arrête mystérieusement chaque nuit à 23 h 17. Tu as une heure pour découvrir pourquoi. Que fais-tu en premier ?");
    await page.getByRole('radio').nth(0).check();
    await page.getByRole('button',{name:'Continuer',exact:true}).click();
-   await page.waitForFunction(()=>document.querySelector('#dobby-ceremony-title')?.textContent==='Une invitation inattendue');
-   assert.equal(await page.locator('#dobby-ceremony-title').innerText(),'Une invitation inattendue');
+   await page.waitForFunction(()=>document.querySelector('#dobby-ceremony-title')?.textContent==='Une salle capricieuse');
+   assert.equal(await page.locator('#dobby-ceremony-title').innerText(),'Une salle capricieuse');
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
    if(width===390){
     for(let index=1;index<6;index++){
@@ -82,7 +82,7 @@ assert.ok(fs.existsSync(require('node:path').join(__dirname,'../ceremonies.js'))
     await page.getByRole('button',{name:'Confirmer ma Maison',exact:true}).click();
     await page.waitForFunction(()=>!document.querySelector('#dobby-ceremonies'));
     const mixed=await page.evaluate(()=>DobbyFamilyStitchEngine.read().members[0].magicProfile);
-    assert.equal(mixed.houseSelectionSource,'calculated');assert.equal(mixed.houseAlgorithmVersion,'e06-v1');
+    assert.equal(mixed.houseSelectionSource,'calculated');assert.equal(mixed.houseAlgorithmVersion,'e06-v2');
     assert.equal(mixed.patronusSelectionSource,'manual');assert.equal(mixed.patronusId,'dolphin');assert.equal(mixed.ceremonyStatus,'complete');
    }else{
     await page.getByRole('button',{name:'Reprendre plus tard',exact:true}).click();

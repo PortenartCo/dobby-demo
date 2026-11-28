@@ -12,6 +12,7 @@ const plan = [
   ['access-ui', ['essai-stitch-v7/tests/stitch-access-ui.cjs']],
   ['access-account-races', ['essai-stitch-v7/tests/stitch-access-races.cjs']],
   ['native-ceremony-dialogs', ['essai-stitch-v7/tests/e06-ceremonies-ui.cjs']],
+  ['touch-ceremony-and-family-confirmation', ['essai-stitch-v7/tests/e06-ceremonies-real-use.cjs']],
   ['portrait-assets-and-renderers', ['essai-stitch-v7/tests/stitch19-20-portraits.cjs']],
   ['responsive-wheel-touch-and-keyboard', ['essai-stitch-v7/tests/stitch-responsive.cjs']],
   ['entry-ritual', ['essai-stitch-v7/tests/stitch-entry-ritual.cjs']]

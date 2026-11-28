@@ -1657,6 +1657,11 @@ window.DobbySharedRunesV3=Object.freeze({
  summary(memberId){if(!runesV3Available())throw Error('Résumé V3 en attente de validation serveur.');return missionIntentCore.missionV3Summary(memberId,st.runeCredits||[],st.runeRequests||[]);}
 });
 api.registerModules({start,reset,html,labelFor,sync,onSave,adoptVerifiedFamily,adoptChildFamily,revalidateExistingFamily,refreshMissionCapabilities,requestMenuShare,
+  hasAcknowledgedFamilyRevision(revision) {
+   const state=states.family;
+   return Boolean(ctx&&backendReady&&!inFlight&&state?.active&&!state.conflict&&
+    Number.isSafeInteger(revision)&&state.revision===revision&&moduleDigest('family',pick('family'))===syncedDigest('family',state.synced));
+  },
   isConfigured(id){return ctx?Boolean(states[id]?.active):null;},
   isActive(id) {return Boolean(ctx && backendReady && states[id]?.active && !states[id]?.conflict);},
   statusFor(id) { const def=byId.get(id); return def?stateLabel(def):'Module inconnu'; }

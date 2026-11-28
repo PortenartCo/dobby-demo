@@ -133,7 +133,7 @@
     for (const [kind, key, choices] of [['House','house',houses],['Patronus','patronus',patronuses]]) {
       const choice = values['magic'+kind+'Id'];
       const algorithm = values['magic'+kind+'Algorithm'];
-      if (algorithm !== undefined && (algorithm !== 'e06-v1' || choice === undefined)) throw Error('Choix et version E06 requis ensemble.');
+      if (algorithm !== undefined && (choice === undefined || !(kind === 'House' ? ['e06-v1','e06-v2'] : ['e06-v1']).includes(algorithm))) throw Error('Choix et version E06 requis ensemble.');
       if (choice === undefined) continue;
       if (!choices.includes(choice)) throw Error('Choix magique inconnu.');
       magic[key+'Id'] = choice;

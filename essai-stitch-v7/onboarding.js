@@ -90,6 +90,7 @@ window.DobbyOnboarding=(()=>{'use strict';
   let prompt;if(kind==='house'){const card=set.previousElementSibling;prompt=q('p',card);const title=q('.font-label-md',card);if(title)title.textContent=item.title;prompt.nextElementSibling?.remove();const hat=q('main img[data-e06-missing-media]');if(hat){hat.removeAttribute('data-e06-missing-media');hat.id='e06-sorting-hat';hat.src=window.DobbyCeremonyArt.sortingHat.src;hat.alt=window.DobbyCeremonyArt.sortingHat.alt;hat.dataset.e06Art='cinematic-sorting-hat';}}
   else{prompt=all('main p').find(p=>/Dans une serre ancienne/.test(p.textContent));if(prompt)prompt.parentElement.before(el('h2',item.title,'font-headline-sm text-headline-sm text-secondary'));}
   prompt.textContent=item.prompt;prompt.id='e06-question-prompt';
+  if(kind==='house'&&index===1&&d.scoringNotice)set.before(note(d.scoringNotice));
   for(const span of all('main span'))if(!span.children.length&&/Question \d|Épreuve [IVX]+ sur/.test(span.textContent))span.remove();
   const progress=note(index>=rules.baseQuestionCount?'Question complémentaire':'Question '+(index+1)+' / '+rules.baseQuestionCount);progress.id='e06-question-progress';progress.setAttribute('role','status');c.main.firstElementChild.prepend(progress);
   next.id='e06-question-next';bind(next,async()=>nav(await G.next(kind)));next.disabled=!d[kind][index];next.setAttribute('aria-label','Continuer le questionnaire');
@@ -98,7 +99,7 @@ window.DobbyOnboarding=(()=>{'use strict';
  }
  function applyHouse(house){if(house){c.main.dataset.e06House=house.id;for(const[key,value]of Object.entries({primary:house.primary,accent:house.accent,surface:house.surface}))c.main.style.setProperty('--mp-'+key,value);}}
  function reveal(kind){
-  let result;try{result=G.result(kind);}catch{}const m=G.member(),known=G.drafts.read().done[kind]&&m?.magicProfile?.[kind+'AlgorithmVersion']===G.scoring.version,id=result?.result?G.scoring.catalogueId(kind,result.result):known?m.magicProfile[kind==='house'?'houseId':'patronusId']:null;
+  let result;try{result=G.result(kind);}catch{}const m=G.member(),known=G.drafts.read().done[kind]&&G.scoring.acceptsVersion(kind,m?.magicProfile?.[kind+'AlgorithmVersion']),id=result?.result?G.scoring.catalogueId(kind,result.result):known?m.magicProfile[kind==='house'?'houseId':'patronusId']:null;
   if(!id){c.main.replaceChildren(el('h1','Questionnaire à compléter','font-headline-lg-mobile'),note('Aucun nouveau résultat ne peut être confirmé avant la fin des questions.'),button('Revenir au questionnaire',()=>({route:'onboarding-'+kind,person:m.id})));return;}
   let action;if(kind==='house'){
    const house=M.houses.find(h=>h.id===id);applyHouse(house);

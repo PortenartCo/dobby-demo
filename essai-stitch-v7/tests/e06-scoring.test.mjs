@@ -1,5 +1,22 @@
 import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';import {execFileSync}from'node:child_process';
 const cfg=JSON.parse(fs.readFileSync(new URL('../../design/e06/references/scoring/dobby-e06-scoring-v1.json',import.meta.url))),url=new URL('../onboarding-scoring.mjs',import.meta.url),api=fs.existsSync(url)?await import(url):null;
+test('the canonical E06 revision changes exactly House q2 and keeps historical versions readable',()=>{
+ const current=JSON.parse(fs.readFileSync(new URL('../data/onboarding-scoring-v1.json',import.meta.url)));
+ const scoring=api.createScoring(current),q2=current.house.questions[1];
+ assert.equal(q2.id,'q2');assert.equal(q2.title,'Une salle capricieuse');
+ assert.equal(q2.prompt,'Tu dois organiser une soirée dans une salle du château. Mais la salle choisie disparaît et réapparaît de manière imprévisible. Comment réagis-tu ?');
+ assert.deepEqual(q2.answers,[
+  {id:'A',text:'Modifier la date en attendant que la situation se calme.',primary:'anticipation',secondary:'investigation'},
+  {id:'B',text:'Trouver une autre salle.',primary:'action',secondary:'anticipation'},
+  {id:'C',text:"Conserver l'idée initiale : ces disparitions feront partie du spectacle !",primary:'action',secondary:'investigation'},
+  {id:'D',text:"Attendre l'avis du corps enseignant.",primary:'lien',secondary:'anticipation'}
+ ]);
+ assert.deepEqual(current.patronus,cfg.patronus);
+ const questions=[...current.house.questions];questions[1]=cfg.house.questions[1];
+ assert.deepEqual({...current.house,questions},cfg.house);
+ assert.equal(scoring.versionFor('house'),'e06-v2');assert.equal(scoring.versionFor('patronus'),'e06-v1');
+ assert.equal(scoring.acceptsVersion('house','e06-v1'),true);assert.equal(scoring.acceptsVersion('patronus','e06-v2'),false);
+});
 test('E06 JavaScript matches every Python base/optional combination and supplied QA result',()=>{
  assert.ok(api,'The E06 scoring implementation exists');const S=api.createScoring(cfg);
  const program=`import importlib.util,itertools,json,sys\nsys.dont_write_bytecode=True\ns=importlib.util.spec_from_file_location('ref','design/e06/references/scoring/validate.py');m=importlib.util.module_from_spec(s);s.loader.exec_module(m)\nassert m.evaluate()==json.load(open('design/e06/references/scoring/qa-results.json'))\nfor kind,size,fn in [('house',6,m.house_result),('patronus',5,m.patronus_result)]:\n for picks in itertools.product(range(4),repeat=size):\n  for extra in [None,0,1,2,3]:\n   print(json.dumps([kind,picks,extra,fn(picks,extra)],ensure_ascii=False))`;

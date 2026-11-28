@@ -1922,18 +1922,22 @@ function v23GuardLocalHealth(id,next){
 }
 const v23MagicForms=new WeakMap();
 let v23MagicScoring;
+function v23MagicActor(){
+ const {members,...actor}=v23MemberContext();
+ return JSON.stringify([actor,window.DobbyFamilyUI?.connectionState?.().epoch]);
+}
 async function v23SaveMagicResult(id,kind,answers){
  if(!['house','patronus'].includes(kind)||!Array.isArray(answers)||!answers.every(answer=>typeof answer==='string'))throw Error('Questionnaire magique invalide.');
  const member=v23MemberById(id),access=v23MemberPermissions(id);if(!member||!access.canMagic)throw Error(access.reason);
- const baseline=JSON.stringify(member),actor=JSON.stringify(v23MemberContext());
+ const baseline=JSON.stringify(member),actor=v23MagicActor();
  // Reuse the E06 barème and scoring; user supplied result IDs/algorithm tags
  // never grant a child permission to write a manually selected result.
  v23MagicScoring ||= Promise.all([import('../essai-stitch-v7/onboarding-scoring.mjs'),fetch('../essai-stitch-v7/data/onboarding-scoring-v1.json').then(response=>{if(!response.ok)throw Error('Barème E06 indisponible.');return response.json();})]).then(([module,config])=>module.createScoring(config));
  const scoring=await v23MagicScoring,rules=scoring.config[kind],count=rules.baseQuestionCount;
  if(answers.length<count||answers.length>rules.questions.length||answers.some((answer,index)=>!rules.questions[index]?.answers.some(row=>row.id===answer)))throw Error('Questionnaire magique incomplet ou invalide.');
  const result=scoring[kind](answers.slice(0,count),answers[count]);if(!result.result)throw Error('Questionnaire magique incomplet.');
- if(JSON.stringify(v23MemberById(id))!==baseline||JSON.stringify(v23MemberContext())!==actor||!v23MemberPermissions(id).canMagic)throw Error('Le membre ou le compte a changé. Recommencez depuis sa fiche.');
- const values=kind==='house'?{magicHouseId:scoring.catalogueId(kind,result.result),magicHouseAlgorithm:scoring.version}:{magicPatronusId:scoring.catalogueId(kind,result.result),magicPatronusAlgorithm:scoring.version};
+ if(JSON.stringify(v23MemberById(id))!==baseline||v23MagicActor()!==actor||!v23MemberPermissions(id).canMagic)throw Error('Le membre ou le compte a changé. Recommencez depuis sa fiche.');
+ const version=scoring.versionFor(kind),values=kind==='house'?{magicHouseId:scoring.catalogueId(kind,result.result),magicHouseAlgorithm:version}:{magicPatronusId:scoring.catalogueId(kind,result.result),magicPatronusAlgorithm:version};
  return v23SubmitConfirmedMagic(member,values);
 }
 function v23SaveMagicChoice(id,kind,resultId){
@@ -1942,13 +1946,30 @@ function v23SaveMagicChoice(id,kind,resultId){
  const member=v23MemberById(id),access=v23MemberPermissions(id);if(!member||!access.canMagic)throw Error(access.reason);
  return v23SubmitConfirmedMagic(member,kind==='house'?{magicHouseId:resultId}:{magicPatronusId:resultId});
 }
-const v23SubmitConfirmedMagic=(member,values)=>{
+const v23SubmitConfirmedMagic=async(member,values)=>{
  const context=v23MemberContext();
  if(context.verified){
   const api=window.DobbyFamilyUI;if(!v23MemberPermissions(member.id).canMagic||typeof api.access?.updateMagic!=='function')throw Error('Enregistrement magique serveur indisponible pour ce compte.');
   // Real bound entries are changed atomically on the server; never stage a
   // full local snapshot first. The access adapter adopts the returned family.
-  return api.access.updateMagic({memberId:member.id,values,expectedRevision:api.access.state().familyRevision,operationId:crypto.randomUUID()});
+  const actor=v23MagicActor(),baseline=JSON.stringify(member),revision=api.access.state().familyRevision;
+  const write=async expectedRevision=>{
+   try{return await api.access.updateMagic({memberId:member.id,values,expectedRevision,operationId:crypto.randomUUID()});}
+   catch(error){if(error.code==='22023'&&values.magicHouseAlgorithm==='e06-v2')throw Error('La nouvelle question du Choixpeau nécessite la mise à jour du service familial. Votre résultat reste disponible.');throw error;}
+  };
+  try{return await write(revision);}
+  catch(error){
+   if(error.code!=='40001')throw error;
+   // A rejected CAS did not write. Retry once only after adopting the newest
+   // canonical revision and confirming that this member and actor are unchanged.
+   const refreshed=await api.access.refresh();
+   if(v23MagicActor()!==actor||!v23MemberPermissions(member.id).canMagic||
+    JSON.stringify(v23MemberById(member.id))!==baseline||refreshed.familyRevision<=revision||
+    !api.hasAcknowledgedFamilyRevision(refreshed.familyRevision))
+    throw Error('Le foyer ou ce profil a changé. Reprenez la cérémonie depuis sa fiche.');
+   try{return await write(refreshed.familyRevision);}
+   catch(retryError){if(retryError.code!=='40001')throw retryError;throw Error('Le foyer est en cours de modification. Réessayez la confirmation.');}
+  }
  }
  const id=member.id;st.page='family';st.extraPage='health';v23MemberEdit=id;render();
  const form=document.getElementById('v23MemberForm');

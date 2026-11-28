@@ -1206,6 +1206,7 @@ window.DobbyFamilyUI = Object.freeze({connectionState,signIn,access:accessFacade
     if (!f.provider?.requestMenuShare) throw Error('Le partage des repas est indisponible pour le moment.');
     return f.provider.requestMenuShare();
   },
+  hasAcknowledgedFamilyRevision(revision) {return f.provider?.hasAcknowledgedFamilyRevision?.(revision)===true;},
   isModuleActive(module) {return Boolean(f.context && f.provider?.isActive?.(module));},
   isModuleConfigured(module) {return f.provider?.isConfigured?.(module)??null;},
   registerModules(provider) {
