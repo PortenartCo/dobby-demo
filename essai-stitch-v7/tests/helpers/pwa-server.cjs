@@ -25,7 +25,7 @@ const contentTypes = {
   '.wav': 'audio/wav', '.webp': 'image/webp', '.woff': 'font/woff', '.woff2': 'font/woff2',
 };
 
-async function startServer() {
+async function startServer({ repository = repo, virtualFile, transform } = {}) {
   const requests = [];
   let version, broken;
   const setRelease = (next, options = {}) => {
@@ -54,8 +54,10 @@ async function startServer() {
         return send(200, privateBody);
       }
       if (relativePath === shellProbe && broken) return send(503, 'PWA fixture interrupted precache');
-      const file = resolve(repo, relativePath);
-      if (file !== repo && !file.startsWith(repo + sep)) return send(404, 'Outside fixture mount');
+      const virtual = virtualFile?.(relativePath);
+      if (virtual !== undefined) return send(200, virtual, contentTypes[extname(relativePath)]);
+      const file = resolve(repository, relativePath);
+      if (file !== repository && !file.startsWith(repository + sep)) return send(404, 'Outside fixture mount');
       const target = (await stat(file)).isDirectory() ? resolve(file, 'index.html') : file;
       let body = await readFile(target);
       if (url.pathname === workerPath) {
@@ -65,6 +67,7 @@ async function startServer() {
         body = source.replace(pattern, `const VERSION = '${version}';`);
       }
       if (relativePath === shellProbe) body = `${body}\n/* PWA_BROWSER_FIXTURE_BUILD_${version} */\n`;
+      if (transform) body = await transform(relativePath, body);
       send(200, body, contentTypes[extname(target)]);
     } catch (error) {
       send(error.code === 'ENOENT' ? 404 : 500, error.code || error.message);
