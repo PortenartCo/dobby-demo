@@ -1287,6 +1287,20 @@ async function activate(id) {
   await persist();
   api.repaint(); api.openModal();onSave();
 }
+async function requestMenuShare() {
+  const account = api.access?.state?.();
+  const identity = api.getContext();
+  if (identity?.identityVerified !== true || account?.verified !== true || account?.permissions?.canEdit !== true ||
+    account.profile?.memberCategory !== 'parent' || account.householdId !== identity.householdId ||
+    account.userId !== identity.userId || account.memberId !== identity.memberId) {
+    throw Error('Vérifiez votre connexion au foyer avec un profil parent pour partager les repas.');
+  }
+  if (states.menus?.active) {
+    if (states.menus.conflict) return api.openModal();
+    return syncOne('menus');
+  }
+  return activate('menus');
+}
 async function activateRemaining() {
   if (!ctx || !backendReady) throw Error('Foyer non connecté');
   const ids = DEFINITIONS.filter(def => !states[def.id]?.active).map(def => def.id);
@@ -1642,7 +1656,7 @@ window.DobbySharedRunesV3=Object.freeze({
  participationStatus(mission,last,today){return missionIntentCore?.participationStatus(mission,last,today)||'open';},
  summary(memberId){if(!runesV3Available())throw Error('Résumé V3 en attente de validation serveur.');return missionIntentCore.missionV3Summary(memberId,st.runeCredits||[],st.runeRequests||[]);}
 });
-api.registerModules({start,reset,html,labelFor,sync,onSave,adoptVerifiedFamily,adoptChildFamily,revalidateExistingFamily,refreshMissionCapabilities,
+api.registerModules({start,reset,html,labelFor,sync,onSave,adoptVerifiedFamily,adoptChildFamily,revalidateExistingFamily,refreshMissionCapabilities,requestMenuShare,
   isConfigured(id){return ctx?Boolean(states[id]?.active):null;},
   isActive(id) {return Boolean(ctx && backendReady && states[id]?.active && !states[id]?.conflict);},
   statusFor(id) { const def=byId.get(id); return def?stateLabel(def):'Module inconnu'; }

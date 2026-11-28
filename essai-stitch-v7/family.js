@@ -63,7 +63,28 @@ window.DobbyFamilyStitch=(()=>{
   carnetMount=window.DobbyHealthRuntime.mountCarnet(host,view==='health'?undefined:ui.person||undefined);
  }
  const sharedMutation=action=>/^event-(new|edit|delete)$|^(contact-new|contact-delete|health-contact-edit|family-local|family-server)$|^rg-(contact-(new|edit|delete)|memo-(new|edit|delete|import)|save|delete)$/.test(action)||action.startsWith('prep-')&&!prepReadActions.has(action);
+ const missionForm=()=>$('#rg-form[data-source-form="quest-form"]');
+ function refreshMissionPermissions(){
+  const form=missionForm();
+  if(!form)return;
+  const blocked=sharedReadOnly(),native=E.win(),missions=native.DobbyFamilyMissions;
+  const controls=[...form.querySelectorAll('input:not([type="hidden"]),textarea,select,button'),
+    ...$$('main [data-fa-action="rg-save"]')];
+  for(const control of controls){
+   if(blocked&&!control.disabled){control.disabled=true;control.dataset.missionPermissionBlocked='true';}
+   else if(!blocked&&control.dataset.missionPermissionBlocked){control.disabled=false;delete control.dataset.missionPermissionBlocked;}
+  }
+  const status=$('[data-mission-sharing]');
+  if(!status)return;
+  if(blocked)status.textContent='Droits du parent en cours de vérification. Votre saisie est conservée.';
+  else if(!missions?.requiresSync?.())status.textContent=native.DobbyFamilyUI?.getContext?.()
+   ? 'Enregistrement sur cet appareil. Le module Missions du foyer doit être activé ou récupéré pour synchroniser.'
+   : 'Enregistrement sur cet appareil.';
+  else if(!native.DobbySharedRunesV3?.available?.())status.textContent='Attribution à plusieurs et partage avancé des Runes en attente de validation serveur.';
+  else status.textContent='Mission familiale synchronisée après confirmation du serveur.';
+ }
  function gateSharedUI(){
+  if(missionForm()){refreshMissionPermissions();return;}
   if(!sharedReadOnly())return;
   for(const el of $$('[data-fa-action]'))if(sharedMutation(el.dataset.faAction))unavailable(el,sharedReadReason);
   for(const field of $$('#rg-form input,#rg-form select,#rg-form textarea,#prep-add-form input,#prep-add-form button,.prep-main #prep-name'))field.disabled=true;
@@ -287,6 +308,7 @@ window.DobbyFamilyStitch=(()=>{
   if(window.DobbyAccess?.handles(ui.view)&&window.DobbyStitchV7.allowFamily(ui.view)){window.DobbyAccess.refresh();return;}
   if(window.DobbyOnboarding?.handles(ui.view)){window.DobbyOnboarding.refresh();return;}
   if(adminView(ui.view))return;
+  if(missionForm()){refreshMissionPermissions();return;}
   if(!ready||busy||dialogDraft||window.DobbyPreparations?.busy||window.DobbyRegister?.busy||document.querySelector('#rg-form,#rg-log-form,#archive-confirm,.mp-editor:not([hidden])'))return;
   if(secureHealthView(ui.view)&&carnetMount)return carnetMount.refresh();
   const data=E.read();for(const status of $$('.fa-sharing-status'))text(status,'Membres et agenda : '+data.status);
@@ -316,7 +338,10 @@ window.DobbyFamilyStitch=(()=>{
   document.addEventListener('submit',event=>{if(!['member-form','fa-medical-form','fa-native-form'].includes(event.target.getAttribute('id')))return;event.preventDefault();event.stopImmediatePropagation();busy=true;Promise.resolve(event.target.getAttribute('id')==='member-form'?act('member-save',event.target):saveForm(event.target)).catch(e=>notice(e.message)).finally(()=>busy=false);},true);
   window.addEventListener('popstate',()=>{const state=parse();open(state.view,state,false).catch(e=>notice(e.message));});
   const state=parse();await open(state.view,state,false);ready=true;
-  new MutationObserver(()=>{if(ready&&!busy)refresh().catch(e=>notice(e.message));}).observe(E.win().document.getElementById('screen'),{childList:true});
+  const native=E.win();
+  native.addEventListener('dobby:missions-capability',refreshMissionPermissions);
+  native.addEventListener('dobby:access-change',refreshMissionPermissions);
+  new MutationObserver(()=>{if(ready&&!busy)refresh().catch(e=>notice(e.message));}).observe(native.document.getElementById('screen'),{childList:true});
  }
  // Agenda and medical adapters below reuse the same source shell and native forms.
  function renderAgenda(data){return window.DobbyFamilyAgendaReview.renderAgenda(agendaContext(data));}

@@ -1040,6 +1040,7 @@ body.stitch-trial:not(.stitch-trial-home) #screen .st4-page .st4-top .st4-title{
 <script src="./family-member-policy.js?v=20261112-fam15"></script>
 <script src="./catalogue/recipes.js"></script>
 <script>
+const PRIVATE_DOBBY_LAUNCH = false;
 // Dobby V1: organisation family UI, reminders/calendar remain in Apple systems.
 const BASE=[
 {id:'chicken',name:'Poulet mijoté aux légumes et riz',emoji:'🍗',minutes:40,servings:4,category:'Viande',fav:true,ingredients:[['Filets de poulet',600,'g'],['Riz basmati',240,'g'],['Courgettes',2,'pièce'],['Carottes',3,'pièce'],['Oignon',1,'pièce'],['Bouillon de légumes',200,'ml'],['Huile d’olive',30,'ml'],['Jus de citron',30,'ml'],['Sel',2,'g'],['Poivre',1,'g']],steps:['Lavez les légumes. Épluchez l’oignon et les carottes. Coupez les carottes en rondelles fines et les courgettes en demi-rondelles. Émincez l’oignon.','Sur une planche distincte, coupez les filets de poulet en morceaux de 3 cm. Lavez ensuite les ustensiles et le plan de travail ayant touché le poulet cru.','Chauffez la moitié de l’huile dans une grande poêle à feu moyen-vif. Faites colorer le poulet environ 5 minutes. Réservez-le : il terminera sa cuisson ensuite.','Ajoutez le reste d’huile puis l’oignon dans la poêle. Faites cuire 2 minutes. Ajoutez carottes et courgettes, puis le bouillon. Couvrez et laissez mijoter 10 à 12 minutes.','Pendant ce temps, rincez le riz et faites-le cuire conformément aux instructions de son emballage.','Remettez le poulet avec les légumes, ajoutez le citron et laissez cuire jusqu’à 74 °C à cœur dans le morceau le plus épais. Assaisonnez et servez avec le riz.']},
@@ -1047,6 +1048,7 @@ const BASE=[
 {id:'toast',name:'Croque-monsieur et salade',emoji:'🥪',minutes:20,servings:2,category:'Rapide',fav:true,ingredients:[['Pain de mie',4,'tranche'],['Jambon cuit',2,'tranche'],['Fromage en tranches',2,'tranche'],['Salade verte',100,'g'],['Beurre',20,'g']],steps:['Lavez et essorez la salade.','Posez le jambon et le fromage entre deux tranches de pain. Renouvelez pour le deuxième croque.','Étalez un peu de beurre sur les faces extérieures.','Faites dorer dans une poêle à feu moyen 3 à 4 minutes par face, jusqu’à ce que le fromage ait fondu. Servez avec la salade.']},
 {id:'salmon',name:'Saumon, pommes de terre et brocoli',emoji:'🐟',minutes:35,servings:4,category:'Poisson',fav:false,ingredients:[['Filets de saumon',600,'g'],['Pommes de terre',800,'g'],['Brocoli',1,'pièce'],['Huile d’olive',20,'ml'],['Citron',1,'pièce'],['Sel',2,'g']],steps:['Préchauffez le four à 200 °C. Lavez et coupez les pommes de terre en quartiers.','Mélangez les pommes de terre avec l’huile, placez-les sur une plaque et enfournez 15 minutes.','Détaillez le brocoli en fleurettes et faites-les cuire à la vapeur environ 8 minutes.','Placez le saumon sur la plaque et poursuivez la cuisson environ 12 à 15 minutes selon l’épaisseur, jusqu’à cuisson complète.','Servez le saumon avec les légumes et le citron.']}
 ];
+const BUILT_IN_RECIPE_EXAMPLES = new Set(BASE.map(recipe => recipe.id));
 BASE.push(...(window.DobbyIntegratedRecipes||[]));
 const DAYS=['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'];
 const iso=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
@@ -1068,11 +1070,34 @@ st.page = 'home';
 st.detail = null;
 if(typeof st.day==='number'){let base='2026-10-19';st.planned=Object.fromEntries(Object.entries(st.planned||{}).map(([k,m])=>{let hit=k.match(/^(\d+)-(midi|soir)$/);return [hit?addDays(base,Number(hit[1]))+'-'+hit[2]:k,m]}));st.day=addDays(base,st.day)}
 if(!st.shopHistory)st.shopHistory={};if(st.shopFinal&&!st.shopFinal.meals){st.shopFinal=null}
-if(!Object.keys(st.planned||{}).length&&!st.demoInitialized){st.planned={[todayISO()+'-soir']:{id:'chicken',people:4,status:'prévu'},[addDays(todayISO(),2)+'-soir']:{id:'pasta',people:4,status:'prévu'},[addDays(todayISO(),4)+'-midi']:{id:'toast',people:2,status:'prévu'}};st.demoInitialized=true}
+function retainLegacyExampleMeals() {
+  if (st.demoInitialized !== true || !st.planned || st.shopFinal || Object.keys(st.shopHistory || {}).length) return;
+  const fixtures = [[0, 'soir', 'chicken', 4], [2, 'soir', 'pasta', 4], [4, 'midi', 'toast', 2]];
+  for (const date of Object.keys(st.planned)) {
+    if (!/^\d{4}-\d{2}-\d{2}-soir$/.test(date)) continue;
+    const keys = fixtures.map(([offset, slot]) => addDays(date.slice(0, 10), offset) + '-' + slot);
+    if (!keys.every((key, index) => {
+      const meal = st.planned[key];
+      return meal && meal.id === fixtures[index][2] && meal.people === fixtures[index][3] &&
+        meal.status === 'prévu' && Object.keys(meal).length === 3;
+    })) continue;
+    st.retiredExampleMeals ||= {};
+    for (const key of keys) {
+      st.retiredExampleMeals[key] = st.planned[key];
+      delete st.planned[key];
+    }
+  }
+}
+if (PRIVATE_DOBBY_LAUNCH) retainLegacyExampleMeals();
+else if(!Object.keys(st.planned||{}).length&&!st.demoInitialized){st.planned={[todayISO()+'-soir']:{id:'chicken',people:4,status:'prévu'},[addDays(todayISO(),2)+'-soir']:{id:'pasta',people:4,status:'prévu'},[addDays(todayISO(),4)+'-midi']:{id:'toast',people:2,status:'prévu'}};st.demoInitialized=true}
 // Persist built-in recipe favorites in native state without duplicating BASE or changing household module keys.
 for(const recipe of BASE)if(typeof st.baseRecipeFavorites?.[recipe.id]==='boolean')recipe.fav=st.baseRecipeFavorites[recipe.id];
 let offlineRecipeProjection=[];
 let custom=st.customRecipes||[];
+function recipeInPersonalGrimoire(recipe) {
+  return !PRIVATE_DOBBY_LAUNCH || (!recipe.catalogue &&
+    (!BUILT_IN_RECIPE_EXAMPLES.has(recipe.id) || custom.some(row => row.id === recipe.id)));
+}
 let deviceState=null;
 const DobbyFamilySessionStore=Object.freeze({
  enter(){
@@ -1280,7 +1305,7 @@ function xsearch(){let q=String(st.globalQuery||'').trim().toLocaleLowerCase('fr
  generalDocuments(st.familyDocs).forEach(r=>add('Document',r.title,r.category,[r.title,r.category,r.provider,r.reference,r.tags,r.note].join(' '),'docopen',r.id));
  st.familyNotes.forEach(r=>add('Mémo',r.title,'Mémoire familiale',[r.title,r.body,r.tags].join(' '),'noteopen',r.id));
  st.houseItems.forEach(r=>add('Équipement',r.name,r.place,[r.name,r.category,r.brand,r.model,r.place,r.notes].join(' '),'houseopen',r.id));
- allRecipes().filter(r=>!r.removedAt).forEach(r=>add('Recette',r.name,r.category,[r.name,r.category,...r.ingredients.map(i=>i[0])].join(' '),'recipeopen',r.id));
+ allRecipes().filter(r=>!r.removedAt&&!r.archive?.archivedAt&&recipeInPersonalGrimoire(r)).forEach(r=>add('Recette',r.name,r.category,[r.name,r.category,...r.ingredients.map(i=>i[0])].join(' '),'recipeopen',r.id));
  return `<button class="btn secondary small" data-extra="back">← Accueil</button><h1>Rechercher dans Dobby</h1><div class="card"><label>Mot-clé</label><input id="xGlobalSearch" value="${xesc(st.globalQuery)}" placeholder="Recette, contrat, personne, appareil…" autofocus><p class="helper">Recherche locale dans les fiches Dobby. Pas d'accès aux contenus Apple Rappels ou Calendrier.</p></div>${q?`<div class="card"><h2>${result.length} résultat(s)</h2>${result.slice(0,80).map(r=>`<div class="doc-row"><div><strong>${xesc(r.label)}</strong><div class="muted">${xesc(r.kind)} · ${xesc(r.meta)}</div></div><button class="btn small secondary" data-extra="${r.action}" data-id="${xesc(r.id)}">Ouvrir</button></div>`).join('')||'<p class="muted">Aucun résultat.</p>'}</div>`:'<div class="empty">Saisis un mot pour rechercher.</div>'}`;
 }
 function xextras(){switch(st.extraPage.split(':')[0]){case 'contacts':return xcontacts();case 'lists':return xlists();case 'health':return xhealth();case 'contracts':return xcontracts();default:return xsearch()}}

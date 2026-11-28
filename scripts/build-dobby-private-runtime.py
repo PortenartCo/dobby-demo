@@ -14,6 +14,7 @@ CATALOGUE = "essai-stitch-v5-famille/catalogue/"
 REGISTRY = CATALOGUE + "recipes.js"
 SHELL = "essai-stitch-v7/pwa-shell.js"
 WORKER = "pwa-sw.js"
+NATIVE = "essai-stitch-v5-famille/index.html"
 RUNTIME_ROOTS = ("essai-stitch-v7/", "essai-stitch-v5-famille/", "essai-v6-preview/assets/v6/")
 PUBLIC_ROOTS = (".nojekyll", "index.html", WORKER)
 CONFIG = ("scripts/cloudflare/worker.mjs", "scripts/cloudflare/wrangler.jsonc")
@@ -153,6 +154,10 @@ def make(commit, archive, output, suffix, editorial_correction):
     blobs = read_git(commit, [*sorted(set(runtime + extras)), *CONFIG])
     settings = {path: blobs.pop(path) for path in CONFIG}
     blobs[WORKER] = apply_access_policy(blobs[WORKER], suffix)
+    launch_marker = b"const PRIVATE_DOBBY_LAUNCH = false;"
+    if blobs[NATIVE].count(launch_marker) != 1:
+        raise ValueError("Marqueur de diffusion familiale introuvable.")
+    blobs[NATIVE] = blobs[NATIVE].replace(launch_marker, b"const PRIVATE_DOBBY_LAUNCH = true;", 1)
     blobs.update(editorial)
     required_manifest = b'crossorigin="use-credentials"'
     for path in ["index.html", *(f"essai-stitch-v7/{page}.html" for page in ("index", "famille", "traverse", "missions"))]:

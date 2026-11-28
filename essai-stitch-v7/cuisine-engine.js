@@ -28,7 +28,7 @@ window.DobbyCuisineEngine = (() => {
     const access=childAccess();
     if(access?.restricted&&!access.active)return {
       state:{planned:{},tmAdaptations:{},famHealth:[],sharedHealthVisits:[],familyDocs:[]},
-      recipes:[],customIds:[],baseIds:[],draft:[],pending:0,batch:null,detailPortions:0,mealStatus:null
+      recipes:[],personalRecipes:[],customIds:[],baseIds:[],draft:[],pending:0,batch:null,detailPortions:0,mealStatus:null
     };
     const data = evaluate('return {state:JSON.parse(JSON.stringify(st)),recipes:JSON.parse(JSON.stringify(allRecipes())),customIds:custom.map(r=>r.id),baseIds:BASE.map(r=>r.id),draft:shoppingDraft(),pending:pendingMeals().length,batch:batchCandidate,detailPortions:st.detail?(Object.values(st.planned).find(m=>m.id===st.detail)?portionCount(Object.values(st.planned).find(m=>m.id===st.detail)):st.people):st.people};');
     window.DobbyHealthRuntime?.filterHistoricalState(data.state);
@@ -43,6 +43,11 @@ window.DobbyCuisineEngine = (() => {
     if(batch?.recipeSnapshot&&batch.recipeId===(mealContext?record?.id:data.state.detail)){const at=data.recipes.findIndex(r=>r.id===batch.recipeId);if(at>=0)data.recipes[at]={...data.recipes[at],...batch.recipeSnapshot};if(batch.tm5Snapshot)data.state.tmAdaptations[batch.recipeId]=batch.tm5Snapshot;else delete data.state.tmAdaptations[batch.recipeId];data.preparationVersion=true;}
     for(const recipe of data.recipes){const details=data.state.tmAdaptations?.[recipe.id]?.stepDetails;if(details?.length)recipe.importDetails={...(recipe.importDetails||{}),stepDetails:[...(recipe.importDetails?.stepDetails||[]).filter(d=>d.method!=='tm5'),...details]};}
     data.removedIds=data.recipes.filter(r=>r.removedAt).map(r=>r.id);data.catalogueRecipes=data.recipes.filter(r=>!r.removedAt&&!r.archive?.archivedAt);
+    const personal = evaluate('return {privateLaunch:PRIVATE_DOBBY_LAUNCH, ids:allRecipes().filter(recipeInPersonalGrimoire).map(recipe=>recipe.id)};');
+    const personalIds = new Set(personal.ids);
+    data.privateLaunch = personal.privateLaunch;
+    data.personalRecipes = data.recipes.filter(recipe => personalIds.has(recipe.id));
+    data.suggestionRecipes = data.recipes.filter(recipe => recipe.catalogue || personalIds.has(recipe.id));
     if (data.state.page === 'shop') {
       const d = win().document;
       data.shared = {

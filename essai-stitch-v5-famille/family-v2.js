@@ -1202,6 +1202,10 @@ window.DobbyFamilyUI = Object.freeze({connectionState,signIn,access:accessFacade
     download: path => healthStorageFetch('GET', path)
   }),
   getModuleStatus(module) { return f.provider?.statusFor?.(module) || 'Module non chargé'; },
+  requestMenuShare() {
+    if (!f.provider?.requestMenuShare) throw Error('Le partage des repas est indisponible pour le moment.');
+    return f.provider.requestMenuShare();
+  },
   isModuleActive(module) {return Boolean(f.context && f.provider?.isActive?.(module));},
   isModuleConfigured(module) {return f.provider?.isConfigured?.(module)??null;},
   registerModules(provider) {

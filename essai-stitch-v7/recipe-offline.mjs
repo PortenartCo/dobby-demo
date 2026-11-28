@@ -140,7 +140,9 @@ function library(indexedDB) {
 }
 
 function readNative(E) {
-  return E.evaluate(`const localIds=new Set(custom.map(r=>r.id));return {planned:st.planned||{},recipes:[...custom,...BASE.filter(r=>!localIds.has(r.id))]
+  return E.evaluate(`const localIds=new Set(custom.map(r=>r.id));
+    const examples=PRIVATE_DOBBY_LAUNCH?[...BUILT_IN_RECIPE_EXAMPLES].filter(id=>!localIds.has(id)):[];
+    return {planned:st.planned||{},examples,recipes:[...custom,...BASE.filter(r=>!localIds.has(r.id))]
     .filter(r=>!r.removedAt&&!r.archive?.archivedAt)
     .map(r=>st.tmAdaptations?.[r.id]?{...r,catalogueTM5:st.tmAdaptations[r.id]}:r)};`);
 }
@@ -332,8 +334,9 @@ export function installRecipeOffline(E, { redraw = () => {} } = {}) {
         changed = true;
       }
     }
+    const examples = new Set(native.examples);
     const wanted = [...new Set([...manual, ...planned.filter(key => !excluded.includes(key)), ...maintained,
-      ...(enabled ? byId.keys() : [])])].filter(key => byId.has(key));
+      ...(enabled ? [...byId.keys()].filter(key => !examples.has(key)) : [])])].filter(key => byId.has(key));
     if (!wanted.length) {
       if (changed) libraryChannel?.postMessage({ scope: who.value });
       return;

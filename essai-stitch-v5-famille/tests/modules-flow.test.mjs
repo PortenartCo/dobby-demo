@@ -5,6 +5,35 @@ import {makeBackend,makeClient,HH} from './helpers/modules-harness.mjs';
 const MODULES=['menus','recipes','missions','house','family','contracts'];
 const clone=x=>JSON.parse(JSON.stringify(x));
 
+test('the targeted planning action creates only menus, joins with local recovery and syncs to the second parent',async()=>{
+  const backend=makeBackend();
+  const account=(userId,category='parent')=>{
+    const identity={userId,householdId:HH,memberId:userId+'-profile',identityVerified:true};
+    return {getContext:()=>identity,access:{state:()=>({...identity,verified:true,
+      profile:{id:identity.memberId,memberCategory:category},permissions:{canEdit:category==='parent'}})}};
+  };
+  const a=makeClient('user-a',backend,false,true,{api:account('user-a')});
+  const b=makeClient('user-b',backend,false,true,{api:account('user-b')});
+  const child=makeClient('user-child',backend,false,true,{api:account('user-child','child')});
+  const retained='2026-12-02-soir';
+  const planned='2026-12-03-soir';
+  a.st.planned[planned]={id:'premier',adult:2,status:'prévu'};
+  b.st.planned[retained]={id:'local',adult:1,status:'prévu'};
+  await Promise.all([a.provider.start(),b.provider.start(),child.provider.start()]);
+  await assert.rejects(child.provider.requestMenuShare(),/profil parent/);
+  assert.equal(backend.rows.size,0);
+  await a.provider.requestMenuShare();
+  assert.deepEqual([...backend.rows.keys()],['menus']);
+  await b.provider.requestMenuShare();
+  assert.equal(b.st.planned[planned].id,'premier');
+  assert.equal(b.localBackups,1);
+  a.st.planned[planned]={id:'second',adult:2,status:'prévu'};
+  await a.provider.sync();
+  await b.provider.sync();
+  assert.equal(b.st.planned[planned].id,'second');
+  assert.equal(backend.rows.get('menus').revision,2);
+});
+
 test('two accounts activate all six modules and receive a shared update without exposing health or attachments',async()=>{
   const backend=makeBackend(),a=makeClient('user-a',backend,true),b=makeClient('user-b',backend,false);
   await a.provider.start();

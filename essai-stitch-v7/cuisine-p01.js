@@ -28,7 +28,7 @@ window.DobbyCuisineP01=(()=>{'use strict';
  const active=meal=>meal&&meal.status!=='annulé';
  const available=()=>typeof c.E.reserveIngredients==='function'?c.E.reserveIngredients():[];
  function reserveMatches(r){const selected=available().filter(i=>(c.ui.p01Reserve||[]).includes(i.id));return selected.length>0&&(r.ingredients||[]).some(i=>selected.some(a=>normalize(Array.isArray(i)?i[0]:i.name)===normalize(a.name)));}
- function eligible(){return data.recipes.filter(r=>!r.removedAt&&matches(r)&&(c.ui.p01Mode!=='reserve'||reserveMatches(r)));}
+ function eligible(){return (data.personalRecipes||data.recipes).filter(r=>!r.removedAt&&!r.archive?.archivedAt&&matches(r)&&(c.ui.p01Mode!=='reserve'||reserveMatches(r)));}
  function resetSelection(){c.ui.selected=null;c.ui.p01RandomFingerprint=null;}
  function loadCounts(){
   const ui=c.ui,key=ui.date+'-'+ui.slot+(ui.component==='dessert'?'-dessert':'');if(ui.p01CountsKey===key)return;
